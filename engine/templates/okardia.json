@@ -13,27 +13,31 @@
   "fonts_dir": "assets/fonts",
   "fonts": {
     "headline": {
-      "file": "Palestine-Regular.otf",
+      "file": "Cairo-VF.ttf",
+      "variation": "Black",
       "fallback": "Amiri-Bold.ttf"
     },
     "detail": {
-      "file": "Amiri-Bold.ttf"
+      "file": "Cairo-VF.ttf",
+      "variation": "Bold"
     },
     "detail_regular": {
-      "file": "Amiri-Regular.ttf"
+      "file": "Cairo-VF.ttf",
+      "variation": "Regular"
     },
     "numbers": {
-      "file": "Alexandria-var.ttf",
+      "file": "Cairo-VF.ttf",
       "variation": "Black",
-      "scale": 0.9
+      "scale": 0.92
     },
     "numbers_medium": {
-      "file": "Alexandria-var.ttf",
+      "file": "Cairo-VF.ttf",
       "variation": "Medium",
-      "scale": 0.9
+      "scale": 0.92
     },
     "latin": {
-      "file": "Amiri-Bold.ttf",
+      "file": "Cairo-VF.ttf",
+      "variation": "Bold",
       "scale": 0.95
     }
   },
