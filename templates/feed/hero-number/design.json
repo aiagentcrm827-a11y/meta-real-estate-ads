@@ -1,0 +1,193 @@
+{
+  "design": {
+    "name": "generic-default",
+    "version": 1,
+    "note": "هوية بصرية افتراضية محايدة. المشروع بيقدر يستبدلها بالكامل من brand.colors / brand.fonts في ملف المشروع. مفيش أي بيانات مشروع هنا."
+  },
+  "fonts_dir": "engine/assets/fonts",
+  "fonts": {
+    "headline": {
+      "file": "Cairo-VF.ttf",
+      "variation": "Black",
+      "fallback": "Amiri-Bold.ttf"
+    },
+    "detail": {
+      "file": "Cairo-VF.ttf",
+      "variation": "Bold"
+    },
+    "detail_regular": {
+      "file": "Cairo-VF.ttf",
+      "variation": "Regular"
+    },
+    "numbers": {
+      "file": "Cairo-VF.ttf",
+      "variation": "Black",
+      "scale": 0.92
+    },
+    "numbers_medium": {
+      "file": "Cairo-VF.ttf",
+      "variation": "Medium",
+      "scale": 0.92
+    },
+    "latin": {
+      "file": "Cairo-VF.ttf",
+      "variation": "Bold",
+      "scale": 0.95
+    }
+  },
+  "colors": {
+    "base": "#0B1F3A",
+    "base2": "#12283F",
+    "secondary": "#FFFFFF",
+    "accent": "#F28C28",
+    "accent_headline": "#F5A353",
+    "muted": "#C9D3DF",
+    "rule": "#3A4C60",
+    "note": "افتراضي محايد مش هوية إجبارية. الأكسنت #F28C28 على عنصر واحد بس. كل زوج لازم يعدي validator/contrast."
+  },
+  "rules": {
+    "safe_margin_top": 0.1,
+    "safe_margin_bottom": 0.1,
+    "side_margin": 0.1,
+    "grid_cols": 12,
+    "grid_gutter": 24,
+    "min_font_px": 40,
+    "headline_min_px": 90,
+    "cta_min_px": 45,
+    "size_max": 1.12
+  },
+  "formats": [
+    {
+      "id": "1x1",
+      "w": 1080,
+      "h": 1080,
+      "layout": "split",
+      "photo_share": 0.36,
+      "photo_radius": 0,
+      "rules": {
+        "size_max": 1.0
+      }
+    },
+    {
+      "id": "4x5",
+      "w": 1080,
+      "h": 1350,
+      "layout": "split",
+      "photo_share": 0.36,
+      "photo_radius": 0,
+      "rules": {
+        "size_max": 1.02
+      }
+    },
+    {
+      "id": "9x16",
+      "w": 1080,
+      "h": 1920,
+      "layout": "stacked_bottom",
+      "photo_share": 0.34,
+      "rules": {
+        "safe_margin_top": 0.14,
+        "safe_margin_bottom": 0.35,
+        "side_margin": 0.06,
+        "size_max": 1.06
+      }
+    },
+    {
+      "id": "16x9",
+      "w": 1920,
+      "h": 1080,
+      "layout": "split",
+      "photo_share": 0.4,
+      "photo_radius": 0,
+      "rules": {
+        "safe_margin_top": 0.1,
+        "safe_margin_bottom": 0.1,
+        "side_margin": 0.08,
+        "size_max": 0.92
+      }
+    }
+  ],
+  "layout": {
+    "top": [
+      {
+        "type": "line",
+        "field": "kicker",
+        "role": "detail",
+        "size": 0.0374,
+        "color": "muted",
+        "leading": 0.3,
+        "skip_formats": [
+          "1x1"
+        ]
+      },
+      {
+        "type": "spacer",
+        "px": 17
+      },
+      {
+        "type": "hero",
+        "field": "hero_number",
+        "size": 0.19,
+        "unit_inline": true,
+        "color": "secondary",
+        "unit_color": "secondary"
+      },
+      {
+        "type": "spacer",
+        "px": 15
+      },
+      {
+        "type": "line",
+        "field": "headline_word",
+        "role": "headline",
+        "size": 0.1135,
+        "color": "secondary",
+        "leading": 0.22,
+        "primary": true
+      }
+    ],
+    "bottom": [
+      {
+        "type": "rule",
+        "size": 0.004,
+        "color": "rule"
+      },
+      {
+        "type": "spacer",
+        "px": 17
+      },
+      {
+        "type": "row",
+        "fields": [
+          "offer",
+          "installment"
+        ],
+        "role": "detail",
+        "size": 0.042,
+        "color": "secondary",
+        "num_role": "numbers_medium",
+        "leading": 0.5
+      },
+      {
+        "type": "spacer",
+        "px": 30
+      },
+      {
+        "type": "cta",
+        "field": "cta",
+        "role": "detail",
+        "size": 0.044,
+        "bg": "accent",
+        "fg": "base",
+        "radius_px": 8,
+        "pad_x": 1.1
+      }
+    ]
+  },
+  "template": {
+    "name": "hero-number",
+    "title": "Hero Number",
+    "family": "feed",
+    "version": 1
+  }
+}
