@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+out/
+out-*/
+.DS_Store
+# الخطوط مش بتترفع: بتتحمّل من Google Fonts (OFL) عبر fetch_fonts.sh
+engine/assets/fonts/*.ttf
+engine/assets/fonts/*.otf
+# الـplaceholders بتتولّد بالكود (زي الخطوط) مش بتترفع
+engine/assets/placeholders/*.png
+engine/assets/placeholders/*.jpg
