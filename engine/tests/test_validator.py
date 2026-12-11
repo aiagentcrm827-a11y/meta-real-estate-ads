@@ -92,7 +92,8 @@ class TestValidator(unittest.TestCase):
                     "font_sizes", "margins", "text_fit", "formats", "numbers", "claims",
                     "disclosure", "placeholders"):
             self.assertIn(cid, got)
-        self.assertEqual(len(got), 15)
+        # 15 فحص أصلي + فحص نظام الأرقام + فحص الرقم التشغيلي (17)
+        self.assertEqual(len(got), 17)
 
 
 if __name__ == "__main__":

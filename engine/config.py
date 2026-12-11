@@ -16,7 +16,10 @@
 import argparse
 import copy
 import json
+import re
 from pathlib import Path
+
+import numbering
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -111,6 +114,39 @@ def resolve_assets(project, root=None):
     return assets
 
 
+# حقول تشغيلية: القيمة الأصلية بالحرف، ما بتتحوّلش ولا بتترسم.
+#
+# قاعدة إلزامية لأي كود جاي:
+#   • phone_operational  = المصدر الوحيد لأي رابط أو تكامل (wa.me / tel / API).
+#   • phone              = قيمة عرض بس، بتتحوّل مع باقي نصوص الإعلان.
+# أي تحويل لأرقام عربية في phone_operational بيكسر الروابط والتكامل،
+# وأي استخدام لـ phone في رابط بيكسرها لو الإعلان عربي.
+OPERATIONAL_FIELDS = ("phone_operational",)
+
+# الصيغة المقبولة للرقم التشغيلي: + اختيارية ثم 6-15 رقم ASCII فقط.
+_OPERATIONAL_PHONE_RE = re.compile(r"^\+?[0-9]{6,15}$")
+
+
+def check_operational_phone(value):
+    """يرفض أي رقم تشغيلي مش ASCII أو مش بالصيغة المقبولة.
+
+    الفاضي مسموح (مشروع لسه مليء الرقم). أي قيمة تانية لازم تكون أرقام ASCII
+    بصيغة +/6-15 رقم، عشان أي رابط wa.me أو tel يتبني منها يشتغل.
+    """
+    if value is None or value == "":
+        return ""
+    v = str(value)
+    if not v.isascii():
+        raise ValueError(
+            f"الرقم التشغيلي فيه محارف مش ASCII: {v!r} — "
+            "لازم أرقام لاتينية عشان الروابط تشتغل")
+    if not _OPERATIONAL_PHONE_RE.match(v):
+        raise ValueError(
+            f"الرقم التشغيلي مش بالصيغة المقبولة: {v!r} — "
+            "المسموح: + اختيارية ثم 6 إلى 15 رقم ASCII بدون مسافات أو شرطات")
+    return v
+
+
 def compose(project, design, root=None):
     """دمج بيانات المشروع + الهوية البصرية في القالب اللي render.py بيفهمه."""
     root = Path(root or ROOT)
@@ -140,6 +176,27 @@ def compose(project, design, root=None):
         "disclaimer": c.get("disclaimer", ""),
     }
 
+    # P0-1: نظام أرقام واحد لكل إعلان، والتحويل بيحصل هنا قبل الرندر
+    numbering_system = str(c.get("numbering") or "latin").strip()
+    if numbering_system not in numbering.SYSTEMS:
+        raise ValueError(
+            f"content.numbering غير معروف: {numbering_system!r} — "
+            f"المسموح: {', '.join(numbering.SYSTEMS)}")
+    _raw_phone = content.get("phone", "")
+    content = {k: (numbering.format_text_numbers(v, numbering_system)
+                   if isinstance(v, str) and k not in OPERATIONAL_FIELDS else v)
+               for k, v in content.items()}
+    # نسخة تشغيلية من الرقم بأرقامه الأصلية: للروابط والتكامل، مش للعرض
+    content["phone_operational"] = check_operational_phone(_raw_phone)
+
+    # نصوص القوالب الحرفية (text/unit_text) بتترسم برضه، فلازم تتبع نفس النظام
+    layout = copy.deepcopy(design.get("layout") or {})
+    for _section in ("top", "bottom"):
+        for _blk in layout.get(_section) or []:
+            for _key in ("text", "unit_text"):
+                if isinstance(_blk.get(_key), str):
+                    _blk[_key] = numbering.format_text_numbers(_blk[_key], numbering_system)
+
     wanted = project.get("formats") or list(FORMAT_IDS)
     if wanted and isinstance(wanted[0], dict):
         wanted = [f["id"] for f in wanted]
@@ -162,7 +219,8 @@ def compose(project, design, root=None):
                    "logo_width": (project.get("assets") or {}).get("logo_width", 0.16)},
         "formats": formats,
         "content": content,
-        "layout": copy.deepcopy(design.get("layout") or {}),
+        "numbering": numbering_system,
+        "layout": layout,
     }
 
 

@@ -7,6 +7,7 @@
 
 القاعدة: الاختيار من `content.numbering` في ملف المشروع، وممنوع خلط النظامين في نفس الإعلان.
 """
+import re
 from decimal import Decimal, ROUND_HALF_UP
 
 SYSTEMS = ("arabic_indic", "latin")
@@ -77,3 +78,57 @@ def assert_single_system(texts, system):
     if bad:
         raise ValueError(f"خلط أنظمة أرقام: {bad[:3]} (المطلوب {system})")
     return True
+
+
+# --------------------------------------------------------------------- نصوص (مش أرقام)
+_AR2LATIN = str.maketrans("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669",
+                          "0123456789")
+_NUM_RUN = re.compile(
+    r"[0-9\u0660-\u0669]+(?:[.,\u066b\u066c][0-9\u0660-\u0669]+)*"
+    r"(?:[ \u00a0]?[%\u066a])?")
+_ANGLE = re.compile(r"<[^>]*>")
+
+
+def format_text_numbers(text, system="arabic_indic"):
+    """يحوّل أي رقم جوّه نص للنظام المختار، ويسيب باقي النص زي ما هو.
+
+    ده المسار الحقيقي: كل قيم المشروع نصوص (\'2.4 مليون جنيه\'، \'قسط 8,000\'، \'150\').
+    الـplaceholders بين أقواس <> ما بتتلمسش، واللاتيني لما النظام latin بيرجع زي ما هو بالحرف.
+    """
+    _check(system)
+    if not isinstance(text, str) or not text:
+        return text
+    guards = []
+
+    def _stash(m):
+        guards.append(m.group(0))
+        return chr(0xE000 + len(guards) - 1)
+
+    protected = _ANGLE.sub(_stash, text)
+
+    def _conv(m):
+        raw = m.group(0)
+        # النسبة تتحوّل بس لما تكون مربوطة برقم، مش أي علامة % في الكلام
+        pct = ""
+        if raw and raw[-1] in ("%", "\u066a"):
+            pct = raw[-1]
+            raw = raw[:-1]
+        tok = raw.translate(_AR2LATIN).replace("\u066c", ",").replace("\u066b", ".")
+        if system == "latin":
+            return tok + ("%" if pct else "")
+        out = []
+        for ch in tok:
+            if "0" <= ch <= "9":
+                out.append(chr(0x0660 + int(ch)))
+            elif ch == ",":
+                out.append("\u066c")
+            elif ch == ".":
+                out.append("\u066b")
+            else:
+                out.append(ch)
+        return "".join(out) + ("\u066a" if pct else "")
+
+    protected = _NUM_RUN.sub(_conv, protected)
+    for i, g in enumerate(guards):
+        protected = protected.replace(chr(0xE000 + i), g)
+    return protected

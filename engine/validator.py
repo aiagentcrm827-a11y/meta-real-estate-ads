@@ -282,6 +282,87 @@ def validate(project, design=None, root=None):
     rep.add("disclosure", "الإفصاح عن طبيعة الصورة", st, det,
             "assets.photo_source مقابل content.disclaimer")
 
+    # P0-1 — الرقم التشغيلي: ASCII وصيغة مقبولة، وإلا مفيش إنتاج
+    _wa = str((project.get("contact") or {}).get("whatsapp") or "").strip()
+    try:
+        config.check_operational_phone(_wa)
+        rep.add("phone_operational", "الرقم التشغيلي", "pass",
+                "الرقم التشغيلي ASCII وبصيغة مقبولة" if _wa else "مفيش رقم تشغيلي",
+                "config.check_operational_phone")
+    except ValueError as e:
+        rep.add("phone_operational", "الرقم التشغيلي", "fail", str(e),
+                "config.check_operational_phone")
+
+    # P0-1 — نظام الأرقام: نظام واحد، وممنوع خلط النظامين في المحتوى الخام
+    try:
+        import numbering as _num
+    except ImportError:  # pragma: no cover
+        _num = None
+    if _num is not None:
+        sys_name = str(c.get("numbering") or "latin").strip()
+        # كل نص خام هيترسم فعلًا: محتوى المشروع + نصوص القوالب الحرفية،
+        # وقبل أي تحويل — عشان الخلط الحقيقي مايتخبّاش ورا التحويل
+        _operational = tuple(getattr(config, "OPERATIONAL_FIELDS", ()) or ())
+        raw_items = []
+        for _k, _v in c.items():
+            if _k in _operational:
+                continue
+            if isinstance(_v, str):
+                _s = _num.detect_systems(_v)
+                if _s:
+                    raw_items.append((f"content.{_k}", _s))
+        for _sec in ("top", "bottom"):
+            for _i, _blk in enumerate((design.get("layout") or {}).get(_sec) or []):
+                for _key in ("text", "unit_text"):
+                    _v = _blk.get(_key)
+                    if isinstance(_v, str):
+                        _s = _num.detect_systems(_v)
+                        if _s:
+                            raw_items.append((f"layout.{_sec}[{_i}].{_key}", _s))
+        seen = set()
+        for _src, _s in raw_items:
+            seen |= _s
+        if sys_name not in _num.SYSTEMS:
+            rep.add("numbering", "نظام الأرقام", "fail",
+                    f"نظام غير معروف: {sys_name!r}",
+                    "content.numbering مقابل numbering.SYSTEMS")
+        elif len(seen) > 1:
+            latin_only = [k for k, v in raw_items if v == {"latin"}]
+            arabic_only = [k for k, v in raw_items if v == {"arabic_indic"}]
+            # الحقل اللي فيه النظامين في نفسه لازم يتسمّى، مش يختفي من القائمتين
+            both = [k for k, v in raw_items if len(v) > 1]
+            parts = []
+            if latin_only:
+                parts.append(f"لاتيني في: {latin_only[:4]}")
+            if arabic_only:
+                parts.append(f"عربي في: {arabic_only[:4]}")
+            if both:
+                parts.append(f"الحقل نفسه فيه النظامين في: {both[:4]}")
+            rep.add("numbering", "نظام الأرقام", "fail",
+                    "خلط بين النظامين قبل التحويل — " + "؛ ".join(parts),
+                    "numbering.detect_systems على المحتوى الخام + نصوص القوالب قبل compose")
+        else:
+            try:
+                try:
+                    composed = config.compose(project, design, root)
+                except SystemExit as e:
+                    raise ValueError(str(e))
+                drawn = [v for k, v in (composed.get("content") or {}).items()
+                         if isinstance(v, str) and k not in _operational]
+                # نصوص القوالب الحرفية اللي بتترسم على الكادر برضه
+                for _sec in ("top", "bottom"):
+                    for _blk in (composed.get("layout") or {}).get(_sec) or []:
+                        for _key in ("text", "unit_text"):
+                            if isinstance(_blk.get(_key), str):
+                                drawn.append(_blk[_key])
+                _num.assert_single_system(drawn, sys_name)
+                rep.add("numbering", "نظام الأرقام", "pass",
+                        f"نظام واحد: {sys_name} على {len(drawn)} نص مرسوم",
+                        "config.compose + assert_single_system على المحتوى بعد التحويل")
+            except (ValueError, SystemExit) as e:
+                rep.add("numbering", "نظام الأرقام", "fail", f"{type(e).__name__}: {e}",
+                        "config.compose + assert_single_system على المحتوى بعد التحويل")
+
     # إضافي — Placeholders
     ph = config.placeholders(project)
     content_ph = [k for k in ph if k.startswith(("content.", "contact.", "project.name", "brand.name"))]
