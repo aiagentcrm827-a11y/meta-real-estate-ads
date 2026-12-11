@@ -1,0 +1,206 @@
+{
+  "template": {
+    "name": "okardia",
+    "version": 1,
+    "updated": "2026-12-11",
+    "note": "قالب إعلان أوكارديا جاردنز. كل القيم اللي بتتغير من مشروع لمشروع هنا بس — الكود مبيحملش أي رقم."
+  },
+  "provenance": {
+    "source": "projects/okardia-gardens.md",
+    "numbers_confirmed_by_developer": false,
+    "note": "الأرقام من ملف البيع اللي محمد مهدي بعته. لازم تأكيد المطور قبل النشر."
+  },
+  "fonts_dir": "assets/fonts",
+  "fonts": {
+    "headline": {
+      "file": "Palestine-Regular.otf",
+      "fallback": "Amiri-Bold.ttf"
+    },
+    "detail": {
+      "file": "Amiri-Bold.ttf"
+    },
+    "detail_regular": {
+      "file": "Amiri-Regular.ttf"
+    },
+    "numbers": {
+      "file": "Alexandria-var.ttf",
+      "variation": "Black",
+      "scale": 0.9
+    },
+    "latin": {
+      "file": "Amiri-Bold.ttf",
+      "scale": 0.95
+    }
+  },
+  "colors": {
+    "base": "#0B1F3A",
+    "base2": "#12283F",
+    "secondary": "#FFFFFF",
+    "accent": "#F28C28",
+    "muted": "#C9D3DF",
+    "rule": "#3A4C60"
+  },
+  "rules": {
+    "safe_margin_top": 0.2,
+    "safe_margin_bottom": 0.2,
+    "side_margin": 0.083,
+    "min_font_px": 40,
+    "headline_min_px": 90,
+    "cta_min_px": 45
+  },
+  "assets": {
+    "photo": "assets/okardia.jpg",
+    "logo": "assets/cs-logo.png",
+    "focus_x": 0.55,
+    "focus_y": 0.42,
+    "logo_width": 0.16,
+    "spine": "rule"
+  },
+  "formats": [
+    {
+      "id": "1x1",
+      "w": 1080,
+      "h": 1080,
+      "layout": "split",
+      "photo_share": 0.4,
+      "photo_radius": 0
+    },
+    {
+      "id": "4x5",
+      "w": 1080,
+      "h": 1350,
+      "layout": "split",
+      "photo_share": 0.4,
+      "photo_radius": 0
+    },
+    {
+      "id": "9x16",
+      "w": 1080,
+      "h": 1920,
+      "layout": "stacked",
+      "photo_share": 0.34
+    }
+  ],
+  "content": {
+    "kicker": "أوكارديا جاردنز، العبور الجديدة",
+    "project": "أوكارديا جاردنز",
+    "location": "العبور الجديدة",
+    "developer": "البطل للتطوير العقاري",
+    "headline_word": "شقتك",
+    "hero_number": "141",
+    "hero_unit": "متر مربع",
+    "offer_down": "مقدم 600 ألف",
+    "offer_installment": "قسط 25 ألف",
+    "delivery": "استلام 3 سنين",
+    "price": "3 مليون جنيه",
+    "cta": "كلمنا واتساب",
+    "phone": "01110259850",
+    "brand": "CS Real Estate"
+  },
+  "layout": {
+    "top": [
+      {
+        "type": "line",
+        "field": "kicker",
+        "role": "detail",
+        "size": 0.04,
+        "color": "muted",
+        "leading": 0.3
+      },
+      {
+        "type": "spacer",
+        "size": 0.02
+      },
+      {
+        "type": "line",
+        "field": "headline_word",
+        "role": "headline",
+        "size": 0.105,
+        "color": "secondary",
+        "leading": 0.18,
+        "primary": true
+      },
+      {
+        "type": "hero",
+        "field": "hero_number",
+        "unit_field": "hero_unit",
+        "size": 0.195,
+        "unit_scale": 0.3,
+        "unit_inline": true,
+        "unit_role": "headline",
+        "unit_color": "secondary",
+        "color": "secondary",
+        "unit_gap": 0.2
+      }
+    ],
+    "bottom": [
+      {
+        "type": "rule",
+        "size": 0.004,
+        "color": "rule"
+      },
+      {
+        "type": "spacer",
+        "size": 0.016
+      },
+      {
+        "type": "row",
+        "fields": [
+          "offer_down",
+          "offer_installment"
+        ],
+        "role": "detail",
+        "size": 0.05,
+        "color": "accent",
+        "leading": 0.5
+      },
+      {
+        "type": "row",
+        "fields": [
+          "delivery",
+          "price"
+        ],
+        "role": "detail",
+        "size": 0.04,
+        "color": "muted",
+        "leading": 0.5,
+        "skip_formats": [
+          "1x1"
+        ]
+      },
+      {
+        "type": "spacer",
+        "size": 0.018
+      },
+      {
+        "type": "cta",
+        "field": "cta",
+        "role": "detail",
+        "size": 0.046,
+        "bg": "accent",
+        "fg": "base"
+      },
+      {
+        "type": "spacer",
+        "size": 0.014,
+        "skip_formats": [
+          "1x1"
+        ]
+      },
+      {
+        "type": "row",
+        "fields": [
+          "brand",
+          "phone"
+        ],
+        "role": "detail",
+        "size": 0.038,
+        "color": "muted",
+        "leading": 0.4,
+        "skip_formats": [
+          "1x1"
+        ]
+      }
+    ]
+  }
+}
