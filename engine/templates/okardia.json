@@ -1,7 +1,7 @@
 {
   "template": {
     "name": "okardia",
-    "version": 1,
+    "version": 2,
     "updated": "2026-12-11",
     "note": "قالب إعلان أوكارديا جاردنز. كل القيم اللي بتتغير من مشروع لمشروع هنا بس — الكود مبيحملش أي رقم."
   },
@@ -36,7 +36,8 @@
     "base": "#0B1F3A",
     "base2": "#12283F",
     "secondary": "#FFFFFF",
-    "accent": "#F28C28",
+    "accent": "#C69C4A",
+    "accent_alt": "#F28C28",
     "muted": "#C9D3DF",
     "rule": "#3A4C60"
   },
@@ -51,10 +52,10 @@
   "assets": {
     "photo": "assets/okardia.jpg",
     "logo": "assets/cs-logo.png",
-    "focus_x": 0.55,
-    "focus_y": 0.42,
+    "focus_x": 0.5,
+    "focus_y": 0.32,
     "logo_width": 0.16,
-    "spine": "rule"
+    "spine": "accent"
   },
   "formats": [
     {
@@ -62,7 +63,7 @@
       "w": 1080,
       "h": 1080,
       "layout": "split",
-      "photo_share": 0.4,
+      "photo_share": 0.38,
       "photo_radius": 0
     },
     {
@@ -70,7 +71,7 @@
       "w": 1080,
       "h": 1350,
       "layout": "split",
-      "photo_share": 0.4,
+      "photo_share": 0.38,
       "photo_radius": 0
     },
     {
@@ -93,9 +94,10 @@
     "offer_installment": "قسط 25 ألف",
     "delivery": "استلام 3 سنين",
     "price": "3 مليون جنيه",
-    "cta": "كلمنا واتساب",
+    "cta": "اعرف السعر على واتساب",
     "phone": "01110259850",
-    "brand": "CS Real Estate"
+    "brand": "CS Real Estate",
+    "photo_placeholder": "مكان صورة المشروع"
   },
   "layout": {
     "top": [
@@ -103,34 +105,48 @@
         "type": "line",
         "field": "kicker",
         "role": "detail",
-        "size": 0.04,
+        "size": 0.037,
         "color": "muted",
-        "leading": 0.3
+        "leading": 0.3,
+        "skip_formats": [
+          "1x1"
+        ]
       },
       {
         "type": "spacer",
-        "size": 0.02
+        "size": 0.016
       },
       {
         "type": "line",
         "field": "headline_word",
         "role": "headline",
-        "size": 0.105,
+        "size": 0.09,
         "color": "secondary",
-        "leading": 0.18,
+        "leading": 0.2,
         "primary": true
+      },
+      {
+        "type": "spacer",
+        "size": 0.016
       },
       {
         "type": "hero",
         "field": "hero_number",
-        "unit_field": "hero_unit",
-        "size": 0.195,
-        "unit_scale": 0.3,
-        "unit_inline": true,
-        "unit_role": "headline",
-        "unit_color": "secondary",
-        "color": "secondary",
-        "unit_gap": 0.2
+        "size": 0.148,
+        "unit_inline": false,
+        "color": "secondary"
+      },
+      {
+        "type": "spacer",
+        "size": 0.016
+      },
+      {
+        "type": "line",
+        "field": "hero_unit",
+        "role": "headline",
+        "size": 0.045,
+        "color": "accent",
+        "leading": 0.2
       }
     ],
     "bottom": [
@@ -141,7 +157,7 @@
       },
       {
         "type": "spacer",
-        "size": 0.016
+        "size": 0.013
       },
       {
         "type": "row",
@@ -150,7 +166,7 @@
           "offer_installment"
         ],
         "role": "detail",
-        "size": 0.05,
+        "size": 0.043,
         "color": "accent",
         "leading": 0.5
       },
@@ -161,7 +177,7 @@
           "price"
         ],
         "role": "detail",
-        "size": 0.04,
+        "size": 0.038,
         "color": "muted",
         "leading": 0.5,
         "skip_formats": [
@@ -170,19 +186,19 @@
       },
       {
         "type": "spacer",
-        "size": 0.018
+        "size": 0.013
       },
       {
         "type": "cta",
         "field": "cta",
         "role": "detail",
-        "size": 0.046,
+        "size": 0.044,
         "bg": "accent",
         "fg": "base"
       },
       {
         "type": "spacer",
-        "size": 0.014,
+        "size": 0.013,
         "skip_formats": [
           "1x1"
         ]
@@ -199,6 +215,21 @@
         "leading": 0.4,
         "skip_formats": [
           "1x1"
+        ]
+      },
+      {
+        "type": "row",
+        "fields": [
+          "project",
+          "phone"
+        ],
+        "role": "detail",
+        "size": 0.04,
+        "color": "muted",
+        "leading": 0.4,
+        "skip_formats": [
+          "4x5",
+          "9x16"
         ]
       }
     ]
