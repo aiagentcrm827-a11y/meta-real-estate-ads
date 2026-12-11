@@ -2,13 +2,13 @@
   "project": {
     "name": "أوكارديا جاردنز",
     "slug": "okardia-gardens",
-    "developer": "البطل للتطوير العقاري (Al Batal Developments)",
-    "location": "الجولدن سكوير · العبور الجديدة",
+    "developer": "<اسم المطور>",
+    "location": "<الموقع>",
     "type": "residential",
     "tier": "mid",
     "stage": "off-plan",
-    "units": "1 / 2 / 3 غرف",
-    "areas": "85–169 م²"
+    "units": "<عدد الغرف>",
+    "areas": "<المساحات>"
   },
   "brand": {
     "name": "أوكارديا جاردنز",
@@ -24,30 +24,30 @@
     "fonts": {}
   },
   "content": {
-    "kicker": "أوكارديا جاردنز · الجولدن سكوير",
+    "kicker": "أوكارديا جاردنز · <الموقع>",
     "headline_word": "شقتك",
     "headline": "شقتك في أوكارديا جاردنز",
     "supporting": "",
-    "hero_number": "141",
-    "hero_unit": "م²",
-    "offer": "مقدم 20%",
-    "installment": "25,000/شهر",
-    "delivery": "تسليم 3 سنين",
-    "price": "3,000,000 جنيه",
+    "hero_number": "<الرقم البطل>",
+    "hero_unit": "<الوحدة>",
+    "offer": "<المقدم>",
+    "installment": "<القسط>",
+    "delivery": "<موعد التسليم>",
+    "price": "<السعر>",
     "cta": "اعرف السعر على واتساب",
     "disclaimer": "تصور فني",
     "photo_placeholder": "صورة/رندر المشروع"
   },
   "contact": {
-    "whatsapp": "01110259850",
-    "phone": "01110259850",
+    "whatsapp": "",
+    "phone": "",
     "website": ""
   },
   "audience": {
-    "primary": "أسرة بتدور على أول سكن في العبور الجديدة",
+    "primary": "<الجمهور الأساسي>",
     "stage_of_decision": "consideration",
-    "pain": "المقدم والقسط الشهري",
-    "desire": "مساحة أكبر في كمباوند بخدمات"
+    "pain": "<الاعتراض الأساسي>",
+    "desire": "<الرغبة>"
   },
   "assets": {
     "photo": "projects/okardia-gardens/assets/okardia.jpg",
@@ -63,7 +63,7 @@
     "16x9"
   ],
   "provenance": {
-    "source": "ملف بيع المشروع + data.md — الأرقام من ملف البيع، مش مؤكدة من المطور",
+    "source": "بيانات المشروع الحقيقية مش في الريبو عن قصد (ريبو عام). كل القيم هنا placeholders، وبتتحط من مصدر خارجي وقت الإنتاج.",
     "updated": "2026-12-11",
     "numbers_confirmed_by_developer": false,
     "claims": [],
