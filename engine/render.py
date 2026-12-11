@@ -421,6 +421,13 @@ class Renderer:
         if kind == "cta":
             text = b.get("text") or self.t["content"].get(b["field"], "")
             pad_x = int(size * float(b.get("pad_x", 1.5)))
+            # يصغّر نص الزر لحد ما يدخل في عرض العمود مع الحشو
+            while True:
+                _tw = self.shape.width(text, role, size)
+                if _tw + pad_x * 2 <= width or size <= 10:
+                    break
+                size *= 0.98
+                pad_x = int(size * float(b.get("pad_x", 1.5)))
             pad_y = int(size * float(b.get("pad_y", 0.62)))
             tw, tp, bt = self.shape.measure_line(text, role, size)
             bw = min(width, tw + pad_x * 2)
@@ -453,7 +460,7 @@ class Renderer:
         while s > 0.45:
             th = self.block_height(top_blocks, width, s)
             bh = self.block_height(bottom_blocks, width, s)
-            if th + bh + int(self.H * 0.05) <= ty1 - ty0:
+            if th + bh + int(self.H * 0.02) <= ty1 - ty0:
                 break
             s -= 0.02
         else:
