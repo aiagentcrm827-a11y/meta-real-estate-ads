@@ -1,9 +1,9 @@
 {
   "template": {
     "name": "okardia",
-    "version": 2,
+    "version": 3,
     "updated": "2026-12-11",
-    "note": "قالب إعلان أوكارديا جاردنز. كل القيم اللي بتتغير من مشروع لمشروع هنا بس — الكود مبيحملش أي رقم."
+    "note": "قالب إعلان أوكارديا جاردنز على نسخة brain/creative-rules.md بتاريخ 11 ديسمبر 2026 (commit 82ab762). كل القيم اللي بتتغير من مشروع لمشروع هنا بس — الكود مبيحملش أي رقم."
   },
   "provenance": {
     "source": "projects/okardia-gardens.md",
@@ -27,6 +27,11 @@
       "variation": "Black",
       "scale": 0.9
     },
+    "numbers_medium": {
+      "file": "Alexandria-var.ttf",
+      "variation": "Medium",
+      "scale": 0.9
+    },
     "latin": {
       "file": "Amiri-Bold.ttf",
       "scale": 0.95
@@ -36,18 +41,23 @@
     "base": "#0B1F3A",
     "base2": "#12283F",
     "secondary": "#FFFFFF",
-    "accent": "#C69C4A",
-    "accent_alt": "#F28C28",
+    "accent": "#F28C28",
+    "accent_headline": "#F5A353",
     "muted": "#C9D3DF",
-    "rule": "#3A4C60"
+    "rule": "#3A4C60",
+    "note": "الأكسنت #F28C28 مقفول على عنصر واحد في الكادر: زر الـCTA. مفيش لون أكسنت تاني، ومفيش ذهبي. accent_headline #F5A353 مسجّل للرجوع له لو العنوان احتاج لون أكسنت (8.06:1 على الكحلي) — مش مستخدم هنا."
   },
   "rules": {
-    "safe_margin_top": 0.2,
-    "safe_margin_bottom": 0.2,
-    "side_margin": 0.083,
+    "safe_margin_top": 0.1,
+    "safe_margin_bottom": 0.1,
+    "side_margin": 0.1,
+    "grid_cols": 12,
+    "grid_gutter": 24,
     "min_font_px": 40,
     "headline_min_px": 90,
-    "cta_min_px": 45
+    "cta_min_px": 45,
+    "note": "هوامش 10% في 1:1 و4:5 (قسم 4.1). 9:16 ليه override: 14% فوق، 35% تحت (مواصفة ريلز)، 6% على الجنبين.",
+    "size_max": 1.12
   },
   "assets": {
     "photo": "assets/okardia.jpg",
@@ -55,7 +65,7 @@
     "focus_x": 0.5,
     "focus_y": 0.32,
     "logo_width": 0.16,
-    "spine": "accent"
+    "spine": "rule"
   },
   "formats": [
     {
@@ -78,8 +88,13 @@
       "id": "9x16",
       "w": 1080,
       "h": 1920,
-      "layout": "stacked",
-      "photo_share": 0.34
+      "layout": "stacked_bottom",
+      "photo_share": 0.36,
+      "rules": {
+        "safe_margin_top": 0.14,
+        "safe_margin_bottom": 0.35,
+        "side_margin": 0.06
+      }
     }
   ],
   "content": {
@@ -97,7 +112,8 @@
     "cta": "اعرف السعر على واتساب",
     "phone": "01110259850",
     "brand": "CS Real Estate",
-    "photo_placeholder": "مكان صورة المشروع"
+    "photo_placeholder": "مكان صورة المشروع",
+    "disclaimer": "تصور فني"
   },
   "layout": {
     "top": [
@@ -114,7 +130,7 @@
       },
       {
         "type": "spacer",
-        "size": 0.016
+        "px": 24
       },
       {
         "type": "line",
@@ -127,25 +143,26 @@
       },
       {
         "type": "spacer",
-        "size": 0.016
+        "px": 24
       },
       {
         "type": "hero",
         "field": "hero_number",
         "size": 0.148,
         "unit_inline": false,
-        "color": "secondary"
+        "color": "secondary",
+        "unit_color": "secondary"
       },
       {
         "type": "spacer",
-        "size": 0.016
+        "px": 16
       },
       {
         "type": "line",
         "field": "hero_unit",
         "role": "headline",
         "size": 0.045,
-        "color": "accent",
+        "color": "secondary",
         "leading": 0.2
       }
     ],
@@ -157,7 +174,7 @@
       },
       {
         "type": "spacer",
-        "size": 0.013
+        "px": 24
       },
       {
         "type": "row",
@@ -167,7 +184,8 @@
         ],
         "role": "detail",
         "size": 0.043,
-        "color": "accent",
+        "color": "secondary",
+        "num_role": "numbers_medium",
         "leading": 0.5
       },
       {
@@ -179,6 +197,7 @@
         "role": "detail",
         "size": 0.038,
         "color": "muted",
+        "num_role": "numbers_medium",
         "leading": 0.5,
         "skip_formats": [
           "1x1"
@@ -186,7 +205,7 @@
       },
       {
         "type": "spacer",
-        "size": 0.013
+        "px": 48
       },
       {
         "type": "cta",
@@ -194,14 +213,13 @@
         "role": "detail",
         "size": 0.044,
         "bg": "accent",
-        "fg": "base"
+        "fg": "base",
+        "radius_px": 8,
+        "pad_x": 1.1
       },
       {
         "type": "spacer",
-        "size": 0.013,
-        "skip_formats": [
-          "1x1"
-        ]
+        "px": 24
       },
       {
         "type": "row",
@@ -210,11 +228,12 @@
           "phone"
         ],
         "role": "detail",
-        "size": 0.038,
+        "size": 0.042,
         "color": "muted",
         "leading": 0.4,
         "skip_formats": [
-          "1x1"
+          "1x1",
+          "4x5"
         ]
       },
       {
@@ -228,7 +247,6 @@
         "color": "muted",
         "leading": 0.4,
         "skip_formats": [
-          "4x5",
           "9x16"
         ]
       }
