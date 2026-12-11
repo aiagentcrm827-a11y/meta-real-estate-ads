@@ -1,0 +1,72 @@
+{
+  "project": {
+    "name": "أوكارديا جاردنز",
+    "slug": "okardia-gardens",
+    "developer": "البطل للتطوير العقاري (Al Batal Developments)",
+    "location": "الجولدن سكوير · العبور الجديدة",
+    "type": "residential",
+    "tier": "mid",
+    "stage": "off-plan",
+    "units": "1 / 2 / 3 غرف",
+    "areas": "85–169 م²"
+  },
+  "brand": {
+    "name": "أوكارديا جاردنز",
+    "logo": "projects/okardia-gardens/assets/cs-logo.png",
+    "colors": {
+      "base": "#17352A",
+      "secondary": "#F6F1E7",
+      "accent": "#F28C28",
+      "accent_headline": "#F5A353",
+      "muted": "#E9E2D3",
+      "rule": "#3F6B4E"
+    },
+    "fonts": {}
+  },
+  "content": {
+    "kicker": "أوكارديا جاردنز · الجولدن سكوير",
+    "headline_word": "شقتك",
+    "headline": "شقتك في أوكارديا جاردنز",
+    "supporting": "",
+    "hero_number": "141",
+    "hero_unit": "م²",
+    "offer": "مقدم 20%",
+    "installment": "25,000/شهر",
+    "delivery": "تسليم 3 سنين",
+    "price": "3,000,000 جنيه",
+    "cta": "اعرف السعر على واتساب",
+    "disclaimer": "تصور فني",
+    "photo_placeholder": "صورة/رندر المشروع"
+  },
+  "contact": {
+    "whatsapp": "01110259850",
+    "phone": "01110259850",
+    "website": ""
+  },
+  "audience": {
+    "primary": "أسرة بتدور على أول سكن في العبور الجديدة",
+    "stage_of_decision": "consideration",
+    "pain": "المقدم والقسط الشهري",
+    "desire": "مساحة أكبر في كمباوند بخدمات"
+  },
+  "assets": {
+    "photo": "projects/okardia-gardens/assets/okardia.jpg",
+    "photo_source": "rendering",
+    "photo_credit": "",
+    "focus_x": 0.5,
+    "focus_y": 0.32
+  },
+  "formats": [
+    "1x1",
+    "4x5",
+    "9x16",
+    "16x9"
+  ],
+  "provenance": {
+    "source": "ملف بيع المشروع + data.md — الأرقام من ملف البيع، مش مؤكدة من المطور",
+    "updated": "2026-12-11",
+    "numbers_confirmed_by_developer": false,
+    "claims": [],
+    "disclosure_required": true
+  }
+}
