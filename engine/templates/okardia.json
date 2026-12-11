@@ -6,9 +6,9 @@
     "note": "قالب إعلان أوكارديا جاردنز على نسخة brain/creative-rules.md بتاريخ 11 ديسمبر 2026 (commit 82ab762). كل القيم اللي بتتغير من مشروع لمشروع هنا بس — الكود مبيحملش أي رقم."
   },
   "provenance": {
-    "source": "projects/okardia-gardens.md",
+    "source": "placeholders — بيانات المشروع الحقيقية مش في الريبو (ريبو عام)",
     "numbers_confirmed_by_developer": false,
-    "note": "الأرقام من ملف البيع اللي محمد مهدي بعته. لازم تأكيد المطور قبل النشر."
+    "note": "الأرقام والموقع ورقم الواتساب placeholders. القيم الحقيقية بتتحط وقت الإنتاج من مصدر خارجي، وبعد تأكيد المطور."
   },
   "fonts_dir": "assets/fonts",
   "fonts": {
@@ -102,19 +102,19 @@
     }
   ],
   "content": {
-    "kicker": "أوكارديا جاردنز، العبور الجديدة",
+    "kicker": "أوكارديا جاردنز، <الموقع>",
     "project": "أوكارديا جاردنز",
-    "location": "العبور الجديدة",
-    "developer": "البطل للتطوير العقاري",
+    "location": "<الموقع>",
+    "developer": "<اسم المطور>",
     "headline_word": "شقتك",
-    "hero_number": "141",
-    "hero_unit": "متر مربع",
-    "offer_down": "مقدم 600 ألف",
-    "offer_installment": "قسط 25 ألف",
-    "delivery": "استلام 3 سنين",
-    "price": "3 مليون جنيه",
+    "hero_number": "<الرقم البطل>",
+    "hero_unit": "<الوحدة>",
+    "offer_down": "<المقدم>",
+    "offer_installment": "<القسط>",
+    "delivery": "<موعد التسليم>",
+    "price": "<السعر>",
     "cta": "اعرف السعر على واتساب",
-    "phone": "01110259850",
+    "phone": "",
     "brand": "CS Real Estate",
     "photo_placeholder": "مكان صورة المشروع",
     "disclaimer": "تصور فني"
