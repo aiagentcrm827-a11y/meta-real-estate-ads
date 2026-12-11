@@ -9,3 +9,10 @@ engine/assets/fonts/*.otf
 # الـplaceholders بتتولّد بالكود (زي الخطوط) مش بتترفع
 engine/assets/placeholders/*.png
 engine/assets/placeholders/*.jpg
+
+# حماية البيانات: أي ملف فيه قيم مشروع حقيقية أو أسرار ميتتبعش
+.leak-patterns.local
+*.secret
+*.private.json
+.env
+.env.*
