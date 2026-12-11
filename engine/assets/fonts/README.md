@@ -6,6 +6,15 @@
 | detail / CTA | `Amiri-Bold.ttf`, `Amiri-Regular.ttf` | Google Fonts — Amiri (Khaled Hosny) | SIL Open Font License 1.1 — الاستخدام التجاري مسموح |
 | numbers | `Alexandria-var.ttf` (variable, محور wght، بيستخدم Black) | Google Fonts — Alexandria | SIL Open Font License 1.1 — الاستخدام التجاري مسموح |
 
+## التحميل
+
+```bash
+bash engine/assets/fonts/fetch_fonts.sh
+```
+
+بينزّل أميري وأليكساندرية من Google Fonts. فلسطين ملف مشترى — بيتحط يدويًا باسم
+`Palestine-Regular.otf` في نفس المجلد.
+
 ## قواعد ثابتة
 
 - **ممنوع** بانوراما نسخ (ملفه تالف: الجيم بتطلع مربع) وبادين ديسبلاي (اتشال بقرار رجب).
