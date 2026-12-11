@@ -11,7 +11,7 @@
 المخرجات: PNG لكل مقاس + PDF مجمّع + summary.json فيه أحجام الخطوط والتحذيرات.
 
 القواعد اللي المحرك بيفرضها من القالب نفسه (مش من الكود):
-  - نظام الخطوط بالدور: headline = فلسطين، detail/CTA = أميري، الأرقام والرموز = أليكساندرية.
+  - نظام الخطوط بالدور من design.json: headline = Cairo Black، والباقي أوزان Cairo.
   - الهوامش الآمنة، وأقل حجم نص مسموح، والتباين — كلها في خصائص "rules" جوه الـJSON.
 """
 
@@ -279,19 +279,34 @@ class Renderer:
         self.warnings.append("مفيش صورة مشروع (assets/photo) — اتحط مكانها بانل فاضي.")
 
     # ---- حساب المساحة النصية حسب نوع التكوين
+    def disc_height(self):
+        """ارتفاع شريط الإفصاح بالبكسل — بيتحجز من مساحة النص قبل الرسم."""
+        txt = (self.t.get("content") or {}).get("disclaimer")
+        if not txt:
+            return 0
+        size = max(40 * (self.W / 1080.0), self.W * 0.037)
+        _, tp, bt = self.shape.measure_line(txt, "detail", size)
+        return int(bt - tp) + int(size * 0.4) * 2
+
     def composition(self):
         layout = self.fmt.get("layout", "stacked")
         side, top, right, bottom = self.safe()
         if layout == "split":
+            # RTL: النص يمين والصورة شمال. ترتيب LTR بيقلب تسلسل القراءة العربي.
             pw = int(self.W * float(self.fmt.get("photo_share", 0.46)))
             avail = self.W - pw - int(self.W * 0.035) - side
-            text_box = (side, top, side + self.grid_width(avail), bottom)
-            photo_box = (self.W - pw, 0, self.W, self.H)
+            tw = self.grid_width(avail)
+            text_box = (self.W - side - tw, top, self.W - side, bottom)
+            photo_box = (0, 0, pw, self.H)
         elif layout == "stacked_bottom":
             share = float(self.fmt.get("photo_share", 0.48))
             ph_top = int(self.H * (1 - share))
             photo_box = (0, ph_top, self.W, self.H)
-            text_box = (side, top, self.W - side, min(bottom, ph_top - int(self.H * 0.02)))
+            disc = self.disc_height()
+            tb_bottom = min(bottom, ph_top - int(self.H * 0.02))
+            if disc:
+                tb_bottom -= disc + int(self.H * 0.012)
+            text_box = (side, top, self.W - side, tb_bottom)
         else:
             share = float(self.fmt.get("photo_share", 0.44))
             ph = int(self.H * share)
@@ -330,8 +345,10 @@ class Renderer:
         self.shape.num_role = b.get("num_role") or "numbers"
 
         if kind == "spacer":
-            if b.get("px") is not None:
-                h = int(float(b["px"]) * (self.W / 1080.0) * s)
+            # المقاس يقدر يقلّل المسافة (9:16 مساحته الآمنة أضيق)
+            px = (b.get("px_formats") or {}).get(self.fmt["id"], b.get("px"))
+            if px is not None:
+                h = int(float(px) * (self.W / 1080.0) * s)
             else:
                 h = int(float(b.get("size", 0.02)) * self.W * s)
             return h, 0, {"type": "spacer", "h": h}
@@ -408,37 +425,55 @@ class Renderer:
             fields = b.get("fields") or []
             texts = [self.t["content"].get(f, "") for f in fields]
             texts = [t for t in texts if t]
+            if not texts:
+                return 0, 0, {"type": "row", "fields": fields, "empty": True}
+            # مقاس ضيق (9:16): الحقول تترتب سطر ورا سطر بدل صف واحد طويل
+            stacked = self.fmt["id"] in (b.get("stack_formats") or [])
             gap = int(size * float(b.get("dot_gap", 0.30)))
             dot_r = max(3, int(size * 0.055))
-            wid = sum(self.shape.width(t, role, size) for t in texts) + \
-                (len(texts) - 1) * (2 * dot_r + 2 * gap)
+
+            def _wid(sz):
+                if stacked:
+                    return max((self.shape.width(t, role, sz) for t in texts), default=0)
+                return sum(self.shape.width(t, role, sz) for t in texts) + \
+                    (len(texts) - 1) * (2 * dot_r + 2 * gap)
+
+            wid = _wid(size)
             while wid > width and size > 10:
                 size *= 0.97
-                wid = sum(self.shape.width(t, role, size) for t in texts) + \
-                    (len(texts) - 1) * (2 * dot_r + 2 * gap)
+                wid = _wid(size)
+            lead = int(size * float(b.get("leading", 0.42)))
             tops, bots = [], []
             for t in texts:
                 _, tp, bt = self.shape.measure_line(t, role, size)
                 tops.append(tp)
                 bots.append(bt)
             tp, bt = min(tops), max(bots)
-            lead = int(size * float(b.get("leading", 0.42)))
-            h = int(bt - tp) + lead
-            if not measure_only:
-                x = x_right
-                baseline = y - tp
-                for i, t in enumerate(texts):
-                    x = self.shape.draw_line(d, x, baseline, t, role, size, color)
-                    if i < len(texts) - 1:
-                        cx = x - gap - dot_r
-                        cy = baseline - int(size * 0.30)
-                        d.ellipse([cx - dot_r, cy - dot_r, cx + dot_r, cy + dot_r], fill=color)
-                        x = cx - dot_r - gap
+            line_h = int(bt - tp)
+            if stacked:
+                h = len(texts) * (line_h + lead)
+                if not measure_only:
+                    yline = y
+                    for t in texts:
+                        self.shape.draw_line(d, x_right, yline - tp, t, role, size, color)
+                        yline += line_h + lead
+            else:
+                h = line_h + lead
+                if not measure_only:
+                    x = x_right
+                    baseline = y - tp
+                    for i, t in enumerate(texts):
+                        x = self.shape.draw_line(d, x, baseline, t, role, size, color)
+                        if i < len(texts) - 1:
+                            cx = x - gap - dot_r
+                            cy = baseline - int(size * 0.30)
+                            d.ellipse([cx - dot_r, cy - dot_r, cx + dot_r, cy + dot_r], fill=color)
+                            x = cx - dot_r - gap
             if not measure_only:
                 for f, t in zip(fields, texts):
                     self.report["lines"].append(
                         {"field": f, "px": round(size, 1), "role": role, "chars": len(t)})
-            return h, wid, {"type": "row", "fields": fields}
+            return h, wid, {"type": "row", "fields": fields, "stacked": stacked}
 
         if kind == "cta":
             text = b.get("text") or self.t["content"].get(b["field"], "")
@@ -480,7 +515,9 @@ class Renderer:
         top_blocks = keep(self.t.get("layout", {}).get("top", []))
         bottom_blocks = keep(self.t.get("layout", {}).get("bottom", []))
 
-        s = float(self.t["rules"].get("size_max", 1.0))
+        # المقاس يقدر يحدد سقف التكبير بتاعه (16:9 أقصر من 9:16 بكتير)
+        s = float((self.fmt.get("rules") or {}).get("size_max")
+                  or self.t["rules"].get("size_max", 1.0))
         while s > 0.45:
             th = self.block_height(top_blocks, width, s)
             bh = self.block_height(bottom_blocks, width, s)
@@ -500,7 +537,7 @@ class Renderer:
             if self.photo_panel(canvas, photo_box, radius):
                 if self.fmt.get("layout") == "split":
                     spine = max(4, int(self.W * 0.005))
-                    d.rectangle([photo_box[0] - spine, 0, photo_box[0], self.H],
+                    d.rectangle([photo_box[2], 0, photo_box[2] + spine, self.H],
                                 fill=self.C["accent"] if self.t.get("assets", {}).get("spine") == "accent"
                                 else self.C["rule"])
 
@@ -541,15 +578,17 @@ class Renderer:
         strip_h = int(bt - tp) + pad * 2
         x0, y0, x1, y1 = box
         if self.fmt.get("layout") == "stacked_bottom":
-            # الصورة تحت في منطقة الريلز السفلية، فالبادج بيتحط فوق في المساحة الآمنة
+            # الصورة تحت في منطقة الريلز السفلية: البادج فوقها مباشرة، جوه المساحة الآمنة
             side = int(self.W * float(self.t["rules"].get("side_margin", 0.10)))
             sx1 = self.W - side
-            sy0 = int(self.H * 0.02)
-            sy1 = sy0 + strip_h
-        else:
-            sx1 = x1 - int(self.W * 0.02)
-            sy1 = y1 - int(self.H * 0.02)
+            sy1 = y0 - int(self.H * 0.012)
             sy0 = sy1 - strip_h
+        else:
+            # جوه الصورة عند الركن، ومن غير ما يعدّي خط الأمان السفلي
+            _, _, _, sbottom = self.safe()
+            sx1 = x1 - int(self.W * 0.02)
+            sy1 = min(y1 - int(self.H * 0.02), sbottom)
+            sy0 = max(0, sy1 - strip_h)
         sx0 = sx1 - tw - pad * 2
         d.rectangle([sx0, sy0, sx1, sy1], fill=self.C["base"])
         self.shape.draw_line(d, sx1 - pad, sy0 + pad - tp, txt, "detail", size, self.C["secondary"])
@@ -608,6 +647,9 @@ def main():
     base = tpl_path.parent.parent  # engine/
 
     fonts_dir = args.fonts_dir or tpl.get("fonts_dir") or (base / "assets" / "fonts")
+    fonts_dir = Path(fonts_dir)
+    if not fonts_dir.is_absolute():
+        fonts_dir = (base / fonts_dir).resolve()
     assets = dict(tpl.get("assets") or {})
     for k, v in list(assets.items()):
         if isinstance(v, str) and v and not Path(v).is_absolute():
