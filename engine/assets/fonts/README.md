@@ -2,9 +2,12 @@
 
 | الدور | الملف | المصدر | الرخصة |
 |---|---|---|---|
-| headline (العنوان) | `Palestine-Regular.otf` | KO Type — Palestine Typeface، تصميم علاء الحديدي | نسخة مشتراة من ko-type.com (14,157 بايت ZIP / 19,512 بايت OTF). مفيش نص رخصة جوه الملف ولا على صفحة المنتج — الاستخدام في إعلانات مدفوعة يحتاج تأكيد من KO Type لو الحساب هيكبر. |
-| detail / CTA | `Amiri-Bold.ttf`, `Amiri-Regular.ttf` | Google Fonts — Amiri (Khaled Hosny) | SIL Open Font License 1.1 — الاستخدام التجاري مسموح |
-| numbers | `Alexandria-var.ttf` (variable, محور wght، بيستخدم Black) | Google Fonts — Alexandria | SIL Open Font License 1.1 — الاستخدام التجاري مسموح |
+| headline (العنوان) | `Cairo-VF.ttf` — variation Black | Google Fonts — Cairo (Mohamed Gaber) | SIL Open Font License 1.1 — استخدام تجاري مسموح |
+| detail / CTA / numbers | نفس `Cairo-VF.ttf` بأوزان Bold / Medium / Regular | Google Fonts — Cairo | SIL OFL 1.1 |
+| بديل تفاصيل طويلة | `Amiri-Bold.ttf` · `Amiri-Regular.ttf` | Google Fonts — Amiri | SIL OFL 1.1 |
+| بديل أرقام | `Alexandria-var.ttf` | Google Fonts — Alexandria | SIL OFL 1.1 |
+
+**القرار المعتمد:** Cairo Black هو خط العناوين النهائي. فلسطين (KO Type) خرج من النظام: ملفه مش في الريبو ومش على Google Fonts، فكان بيكسر إعادة الإنتاج.
 
 ## التحميل
 
@@ -12,15 +15,10 @@
 bash engine/assets/fonts/fetch_fonts.sh
 ```
 
-بينزّل أميري وأليكساندرية من Google Fonts. فلسطين ملف مشترى — بيتحط يدويًا باسم
-`Palestine-Regular.otf` في نفس المجلد.
+بينزّل الأربعة ملفات من Google Fonts. الملفات نفسها **مش مرفوعة في الريبو** (`.gitignore` بيستثنيها) — كل مطور وCI بينزّلها مرة واحدة.
 
 ## قواعد ثابتة
 
 - **ممنوع** بانوراما نسخ (ملفه تالف: الجيم بتطلع مربع) وبادين ديسبلاي (اتشال بقرار رجب).
-- أي خط جديد يتضاف هنا لازم يعدّي اختبار تشكيل قبل الاستخدام: جملة فيها ج ح ع ك لام-ألف همزة، وتتشاف بصريًا. خط بايظ ميتسلّمش.
-- الأرقام والرموز (² % · – / + × والفاصلة) بأليكساندرية **دائمًا**، مش بخط العنوان — فلسطين مفيهوش لاتيني فبتطلع مربعات.
-
-## لو ملف خط ناقص
-
-المحرك بيحذّر ويكمّل بخط البديل المكتوب في `fonts` جوه القالب (فلسطين → أميري بولد)، وبيطبع التحذير في `summary.json`. التحذير معناه إن التصميم مش بالنظام المعتمد ومينفعش ينشر.
+- التصميم الواحد بعائلة واحدة أساسية + توكنات رقمية. ممنوع خلط عائلات.
+- أي خط جديد لازم يغطي العربية كاملة وله وزن Black، ويتسجل في `project.json > brand.fonts` بمصدره.
