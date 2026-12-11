@@ -540,10 +540,17 @@ class Renderer:
         pad = int(size * 0.4)
         strip_h = int(bt - tp) + pad * 2
         x0, y0, x1, y1 = box
-        sx1 = x1 - int(self.W * 0.02)
+        if self.fmt.get("layout") == "stacked_bottom":
+            # الصورة تحت في منطقة الريلز السفلية، فالبادج بيتحط فوق في المساحة الآمنة
+            side = int(self.W * float(self.t["rules"].get("side_margin", 0.10)))
+            sx1 = self.W - side
+            sy0 = int(self.H * 0.02)
+            sy1 = sy0 + strip_h
+        else:
+            sx1 = x1 - int(self.W * 0.02)
+            sy1 = y1 - int(self.H * 0.02)
+            sy0 = sy1 - strip_h
         sx0 = sx1 - tw - pad * 2
-        sy1 = y1 - int(self.H * 0.02)
-        sy0 = sy1 - strip_h
         d.rectangle([sx0, sy0, sx1, sy1], fill=self.C["base"])
         self.shape.draw_line(d, sx1 - pad, sy0 + pad - tp, txt, "detail", size, self.C["secondary"])
         self.report["lines"].append({"field": "disclaimer", "px": round(size, 1),
