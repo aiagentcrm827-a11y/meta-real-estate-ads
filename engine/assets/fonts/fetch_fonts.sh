@@ -1,25 +1,24 @@
 #!/usr/bin/env bash
-# تحميل خطوط المحرك.
-# أميري وأليكساندرية من Google Fonts (رخصة OFL — استخدام تجاري مسموح).
-# فلسطين (KO Type) ملف مشترى — مش بينزل من نت، لازم يتحط يدويًا في نفس المجلد.
+# تحميل خطوط المحرك من Google Fonts (رخصة OFL — استخدام تجاري مسموح).
+# الخطوط مش مرفوعة في الريبو: بيتحمّلها كل مطور/CI مرة واحدة.
+#
+#   bash engine/assets/fonts/fetch_fonts.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 
 GF="https://raw.githubusercontent.com/google/fonts/main"
-dl () { echo "→ $2"; curl -sSL --max-time 60 -o "$2" "$1"; }
+dl () { echo "→ $2"; curl -sSL --fail --max-time 90 -o "$2" "$1"; }
 
+# الخط الأساسي: Cairo (عنوان Black + تفاصيل + أرقام) — متغير المحاور slnt,wght
+dl "$GF/ofl/cairo/Cairo%5Bslnt,wght%5D.ttf" "Cairo-VF.ttf"
+# بديل عربي للتفاصيل الطويلة
 dl "$GF/ofl/amiri/Amiri-Bold.ttf" "Amiri-Bold.ttf"
 dl "$GF/ofl/amiri/Amiri-Regular.ttf" "Amiri-Regular.ttf"
+# بديل للأرقام (أوزان متغيرة)
 dl "$GF/ofl/alexandria/Alexandria%5Bwght%5D.ttf" "Alexandria-var.ttf"
 
-if [ ! -f "Palestine-Regular.otf" ]; then
-  cat <<'MSG'
-
-⚠ ناقص ملف العنوان: Palestine-Regular.otf
-   ده ملف KO Type المشترى (ZIP فيه OTF واحد، 19,512 بايت).
-   حطّه في نفس المجلد باسم Palestine-Regular.otf قبل أي توليد.
-   لحد ما يوصل، المحرك هيشتغل بخط البديل (أميري بولد) ويطبع تحذير في summary.json.
-MSG
-fi
-
-ls -la *.ttf *.otf 2>/dev/null || true
+echo
+echo "الملفات:"
+ls -la *.ttf
+echo
+echo "تمام. الخطوط مش بتترفع في الريبو — .gitignore بيستثنيها."
