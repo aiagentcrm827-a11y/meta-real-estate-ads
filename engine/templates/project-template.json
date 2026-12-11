@@ -1,0 +1,65 @@
+{
+  "project": {
+    "name": "<اسم المشروع>",
+    "slug": "project-slug",
+    "developer": "<اسم المطور>",
+    "location": "<المنطقة / المحور>",
+    "type": "residential",
+    "tier": "mid",
+    "stage": "off-plan",
+    "units": "<أنواع الوحدات>",
+    "areas": "<من>–<إلى> م²"
+  },
+  "brand": {
+    "name": "<اسم العلامة>",
+    "logo": "engine/assets/placeholders/logo-placeholder.png",
+    "colors": {},
+    "fonts": {}
+  },
+  "content": {
+    "kicker": "<كيكر قصير>",
+    "headline_word": "<الكلمة البطلة>",
+    "headline": "",
+    "supporting": "",
+    "hero_number": "",
+    "hero_unit": "",
+    "offer": "",
+    "installment": "",
+    "delivery": "",
+    "price": "",
+    "cta": "<نص الدعوة>",
+    "disclaimer": "",
+    "photo_placeholder": "مكان صورة المشروع"
+  },
+  "contact": {
+    "whatsapp": "<رقم الواتساب>",
+    "phone": "",
+    "website": ""
+  },
+  "audience": {
+    "primary": "<الجمهور>",
+    "stage_of_decision": "consideration",
+    "pain": "",
+    "desire": ""
+  },
+  "assets": {
+    "photo": "engine/assets/placeholders/photo-placeholder.jpg",
+    "photo_source": "rendering",
+    "photo_credit": "",
+    "focus_x": 0.5,
+    "focus_y": 0.5
+  },
+  "formats": [
+    "1x1",
+    "4x5",
+    "9x16",
+    "16x9"
+  ],
+  "provenance": {
+    "source": "<مصدر البيانات: ملف البيع / تأكيد المطور / عقد>",
+    "updated": "<YYYY-MM-DD>",
+    "numbers_confirmed_by_developer": false,
+    "claims": [],
+    "disclosure_required": true
+  }
+}
