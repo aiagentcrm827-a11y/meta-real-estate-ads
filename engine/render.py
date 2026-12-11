@@ -112,14 +112,14 @@ class FontBook:
 
 
 # ----------------------------------------------------------------------------- النص المختلط
-def classify(token, role):
+def classify(token, role, num_role="numbers"):
     """دور الخط لكل كلمة: رقم/رمز = numbers، لاتيني = detail، عربي = دور السطر."""
     if not token.strip():
         return role
     if LAT_RE.search(token) and not AR_RE.search(token):
         return "latin"
     if NUM_RE.search(token):
-        return "numbers"
+        return num_role
     return role
 
 
@@ -131,20 +131,17 @@ class Shaper:
     def __init__(self, book, template):
         self.book = book
         self.t = template
-        self.num_scale = float(template.get("fonts", {}).get("numbers", {}).get("scale", 0.9))
-        self.latin_scale = float(template.get("fonts", {}).get("latin", {}).get("scale", 0.95))
+        self.num_role = "numbers"
+        self.scales = {k: float((v or {}).get("scale", 1.0))
+                       for k, v in (template.get("fonts") or {}).items()}
 
     def runs(self, text, role, size):
         """يقطّع السطر لوحدات، كل وحدة بخطها وحجمها. الكلمات اللاتينية المتتالية
         بتتجمّع في وحدة واحدة عشان ترتيبها مايتقلبش (CS Real Estate مش Estate Real CS)."""
         out = []
         for tok in tokens(text):
-            r = classify(tok, role)
-            sz = size
-            if r == "numbers":
-                sz = size * self.num_scale
-            elif r == "latin":
-                sz = size * self.latin_scale
+            r = classify(tok, role, self.num_role)
+            sz = size * self.scales.get(r, 1.0)
             if r == "latin" and out and out[-1][1] == "latin" and out[-1][2] == sz:
                 out[-1] = (out[-1][0] + " " + tok, "latin", sz, False)
                 continue
@@ -287,8 +284,14 @@ class Renderer:
         side, top, right, bottom = self.safe()
         if layout == "split":
             pw = int(self.W * float(self.fmt.get("photo_share", 0.46)))
-            text_box = (side, top, self.W - pw - int(self.W * 0.035), bottom)
+            avail = self.W - pw - int(self.W * 0.035) - side
+            text_box = (side, top, side + self.grid_width(avail), bottom)
             photo_box = (self.W - pw, 0, self.W, self.H)
+        elif layout == "stacked_bottom":
+            share = float(self.fmt.get("photo_share", 0.48))
+            ph_top = int(self.H * (1 - share))
+            photo_box = (0, ph_top, self.W, self.H)
+            text_box = (side, top, self.W - side, min(bottom, ph_top - int(self.H * 0.02)))
         else:
             share = float(self.fmt.get("photo_share", 0.44))
             ph = int(self.H * share)
@@ -297,6 +300,21 @@ class Renderer:
         return text_box, photo_box
 
     # ---- يرسم مجموعة بلوكات ويحسب ارتفاعها
+    def grid_width(self, avail):
+        r = self.t.get("rules", {})
+        cols = int(r.get("grid_cols", 12))
+        gut = float(r.get("grid_gutter", 24)) * (self.W / 1080.0)
+        side = int(self.W * float(r.get("side_margin", 0.10)))
+        work = self.W - 2 * side
+        col = (work - (cols - 1) * gut) / cols
+        best = 0.0
+        for n in range(cols, 0, -1):
+            w = n * col + (n - 1) * gut
+            if w <= avail:
+                best = w
+                break
+        return int(best) if best else int(avail)
+
     def block_height(self, blocks, width, s):
         total = 0
         for b in blocks:
@@ -309,9 +327,13 @@ class Renderer:
         role = b.get("role", "detail")
         color = self.C.get(b.get("color", "secondary"), self.C["secondary"])
         size = float(b.get("size", 0.05)) * self.W * s
+        self.shape.num_role = b.get("num_role") or "numbers"
 
         if kind == "spacer":
-            h = int(float(b.get("size", 0.02)) * self.W * s)
+            if b.get("px") is not None:
+                h = int(float(b["px"]) * (self.W / 1080.0) * s)
+            else:
+                h = int(float(b.get("size", 0.02)) * self.W * s)
             return h, 0, {"type": "spacer", "h": h}
 
         if kind == "rule":
@@ -434,7 +456,9 @@ class Renderer:
             bh = int(bt - tp) + pad_y * 2
             if not measure_only:
                 x0 = x_right - bw
-                d.rounded_rectangle([x0, y, x_right, y + bh], radius=int(bh * 0.28),
+                rad = b.get("radius_px")
+                rad = int(float(rad) * (self.W / 1080.0) * s) if rad is not None else int(bh * 0.28)
+                d.rounded_rectangle([x0, y, x_right, y + bh], radius=rad,
                                     fill=self.C.get(b.get("bg", "accent"), self.C["accent"]))
                 tc = self.C.get(b.get("fg", "base"), self.C["base"])
                 self.shape.draw_line(d, x_right - (bw - tw) // 2, y + pad_y - tp, text, role, size, tc)
@@ -456,7 +480,7 @@ class Renderer:
         top_blocks = keep(self.t.get("layout", {}).get("top", []))
         bottom_blocks = keep(self.t.get("layout", {}).get("bottom", []))
 
-        s = 1.0
+        s = float(self.t["rules"].get("size_max", 1.0))
         while s > 0.45:
             th = self.block_height(top_blocks, width, s)
             bh = self.block_height(bottom_blocks, width, s)
@@ -480,17 +504,22 @@ class Renderer:
                                 fill=self.C["accent"] if self.t.get("assets", {}).get("spine") == "accent"
                                 else self.C["rule"])
 
-        # المجموعة العلوية من أعلى المساحة الآمنة
-        y = ty0
+        # الكتلة كلها متوسطة رأسيا جوه المساحة الآمنة، بفاصل ثابت بين المجموعتين
+        th = self.block_height(top_blocks, width, s)
+        bh_total = self.block_height(bottom_blocks, width, s)
+        group_gap = int(48 * (self.W / 1080.0) * s)
+        total = th + bh_total + group_gap
+        y = ty0 + max(0, (ty1 - ty0 - total) // 2)
         for b in top_blocks:
             h, w, _ = self.one_block(d, tx1, y, width, b, s)
             y += h
-        # المجموعة السفلية ملزوقة في آخر المساحة الآمنة
-        bh_total = self.block_height(bottom_blocks, width, s)
-        y = ty1 - bh_total
+        y += group_gap
         for b in bottom_blocks:
             h, w, _ = self.one_block(d, tx1, y, width, b, s)
             y += h
+
+        if photo_box and self.t.get("content", {}).get("disclaimer"):
+            self.draw_disclaimer(canvas, photo_box, d)
 
         # اللوجو (لو موجود) في المساحة الآمنة العلوية اليسرى
         logo = self.assets.get("logo")
@@ -502,6 +531,23 @@ class Renderer:
 
         self.check_sizes(s)
         return canvas
+
+    def draw_disclaimer(self, canvas, box, d):
+        txt = self.t["content"]["disclaimer"]
+        size = max(40 * (self.W / 1080.0), self.W * 0.037)
+        self.shape.num_role = "numbers"
+        tw, tp, bt = self.shape.measure_line(txt, "detail", size)
+        pad = int(size * 0.4)
+        strip_h = int(bt - tp) + pad * 2
+        x0, y0, x1, y1 = box
+        sx1 = x1 - int(self.W * 0.02)
+        sx0 = sx1 - tw - pad * 2
+        sy1 = y1 - int(self.H * 0.02)
+        sy0 = sy1 - strip_h
+        d.rectangle([sx0, sy0, sx1, sy1], fill=self.C["base"])
+        self.shape.draw_line(d, sx1 - pad, sy0 + pad - tp, txt, "detail", size, self.C["secondary"])
+        self.report["lines"].append({"field": "disclaimer", "px": round(size, 1),
+                                     "role": "detail", "chars": len(txt)})
 
     def check_sizes(self, s):
         r = self.t["rules"]
