@@ -1,0 +1,242 @@
+{
+  "name": "okardia",
+  "_note": "نفس schema قالب Remotion (src/params.ts). مصدر واحد للحقيقة: الفيديو والصور الثابتة بيقروا من هنا. content هو النص الواحد اللي بيتكرر بنفس الحروف على الأربع مقاسات؛ comp بيغيّر التركيب البصري بس. كل الأرقام والاسم والموقع ورقم الواتساب هنا placeholders: بيانات المشروع الحقيقية مش في الريبو (ريبو عام) وبتتحط من مصدر خارجي وقت الإنتاج.",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "font": {
+    "family": "Cairo",
+    "file": "Cairo-VF.ttf",
+    "weights": {
+      "regular": 400,
+      "bold": 700,
+      "black": 900
+    }
+  },
+  "type": {
+    "heroWord": 112,
+    "price": 196,
+    "unit": 52,
+    "kicker": 38,
+    "detail": 32,
+    "cta": 50,
+    "phone": 76,
+    "small": 28,
+    "disc": 24
+  },
+  "palette": {
+    "green": "#17352A",
+    "cream": "#F6F1E7",
+    "mid": "#3F6B4E",
+    "orange": "#F28C28",
+    "kicker": "#E9E2D3"
+  },
+  "safe": {
+    "top": 269,
+    "bottom": 672,
+    "side": 65
+  },
+  "brand": {
+    "name": "أوكارديا جاردنز",
+    "place": "<الموقع>",
+    "disclaimer": "تصور فني"
+  },
+  "cta": {
+    "label": "اعرف السعر على واتساب",
+    "phone": "",
+    "sub": "واتساب"
+  },
+  "shots": {
+    "hero": {
+      "src": "okardia.jpg",
+      "focal": [
+        0.5,
+        0.42
+      ],
+      "fit": "cover"
+    },
+    "facade": {
+      "src": "okardia.jpg",
+      "focal": [
+        0.68,
+        0.34
+      ],
+      "fit": "cover"
+    },
+    "garden": {
+      "src": "okardia.jpg",
+      "focal": [
+        0.32,
+        0.72
+      ],
+      "fit": "cover"
+    },
+    "block": {
+      "src": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "fit": "cover"
+    }
+  },
+  "transition": {
+    "type": "fade",
+    "dur": 0.28
+  },
+  "scenes": [
+    {
+      "comp": "band-up",
+      "shot": "hero",
+      "dur": 2.4,
+      "motion": "push",
+      "kicker": "أوكارديا جاردنز · <الموقع>",
+      "headline": "شقتك"
+    },
+    {
+      "comp": "hero-card",
+      "shot": "facade",
+      "dur": 2.2,
+      "motion": "pull",
+      "kicker": "الوحدة المرجعية",
+      "price": {
+        "value": 0,
+        "unit": "<الوحدة>",
+        "count": true
+      }
+    },
+    {
+      "comp": "side-block",
+      "shot": "garden",
+      "dur": 2.0,
+      "motion": "pan-l",
+      "kicker": "أوكارديا جاردنز",
+      "headline": "شقتك"
+    },
+    {
+      "comp": "inset-frame",
+      "shot": "garden",
+      "dur": 2.0,
+      "motion": "still",
+      "kicker": "الموقع",
+      "headline": "<الموقع>",
+      "detail": "<الموقع>"
+    },
+    {
+      "comp": "hero-card",
+      "shot": "hero",
+      "dur": 2.6,
+      "motion": "push",
+      "kicker": "أوكارديا جاردنز",
+      "detail": "<الموقع>",
+      "cta": true
+    }
+  ],
+  "stills": [
+    {
+      "id": "9x16",
+      "w": 1080,
+      "h": 1920,
+      "comp": "band-low",
+      "safe": {
+        "top": 269,
+        "bottom": 672,
+        "side": 65
+      },
+      "shot": "hero",
+      "type": {
+        "kicker": 40,
+        "heroWord": 118,
+        "price": 176,
+        "unit": 50,
+        "cta": 50,
+        "phone": 74,
+        "disc": 32,
+        "detail": 30,
+        "small": 26
+      },
+      "align": "right"
+    },
+    {
+      "id": "4x5",
+      "w": 1080,
+      "h": 1350,
+      "comp": "hero-card",
+      "safe": {
+        "top": 108,
+        "bottom": 320,
+        "side": 108
+      },
+      "shot": "hero",
+      "type": {
+        "kicker": 36,
+        "heroWord": 104,
+        "price": 150,
+        "unit": 46,
+        "cta": 46,
+        "phone": 66,
+        "disc": 30,
+        "detail": 30,
+        "small": 26
+      },
+      "align": "center"
+    },
+    {
+      "id": "1x1",
+      "w": 1080,
+      "h": 1080,
+      "comp": "band-up",
+      "safe": {
+        "top": 108,
+        "bottom": 250,
+        "side": 108
+      },
+      "shot": "hero",
+      "type": {
+        "kicker": 34,
+        "heroWord": 96,
+        "price": 138,
+        "unit": 42,
+        "cta": 44,
+        "phone": 60,
+        "disc": 28,
+        "detail": 28,
+        "small": 24
+      },
+      "align": "center"
+    },
+    {
+      "id": "16x9",
+      "w": 1920,
+      "h": 1080,
+      "comp": "side-block",
+      "safe": {
+        "top": 108,
+        "bottom": 108,
+        "side": 108
+      },
+      "shot": "hero",
+      "type": {
+        "kicker": 32,
+        "heroWord": 92,
+        "price": 120,
+        "unit": 40,
+        "cta": 42,
+        "phone": 58,
+        "disc": 26,
+        "detail": 28,
+        "small": 24
+      },
+      "align": "right"
+    }
+  ],
+  "content": {
+    "kicker": "أوكارديا جاردنز · <الموقع>",
+    "headline": "شقتك",
+    "price": {
+      "value": 0,
+      "unit": "<الوحدة>"
+    },
+    "cta": true
+  }
+}

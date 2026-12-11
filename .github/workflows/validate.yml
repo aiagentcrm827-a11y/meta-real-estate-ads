@@ -1,0 +1,85 @@
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: تثبيت libraqm لتشكيل العربية
+        run: sudo apt-get update && sudo apt-get install -y libraqm0
+
+      - name: تثبيت Pillow
+        run: python -m pip install --upgrade pillow
+
+      - name: تحميل الخطوط (OFL من Google Fonts)
+        run: bash engine/assets/fonts/fetch_fonts.sh
+
+      - name: توليد صور Placeholder
+        run: python engine/assets/placeholders/make_placeholders.py
+
+      - name: التأكد إن libraqm شغال
+        run: python -c "from PIL import features; assert features.check('raqm'), 'libraqm مش متاح'"
+
+      - name: اختبارات الوحدة والتكامل
+        run: python -m unittest discover -s engine/tests -t . -v
+
+      - name: فحص مشروع المثال — معاينة فقط (أرقام غير مؤكدة لازم تفشل)
+        run: |
+          set +e
+          python scripts/validate-project.py projects/example/project.json --json > /tmp/example-report.json
+          code=$?
+          set -e
+          python - "$code" <<'PY'
+          import json, sys
+          code = int(sys.argv[1])
+          d = json.load(open("/tmp/example-report.json", encoding="utf-8"))
+          fails = [c["id"] for c in d["checks"] if c["status"] == "fail"]
+          warns = [c["id"] for c in d["checks"] if c["status"] == "warn"]
+          assert code == 1, f"المفروض الفحص يفشل (معاينة فقط)، خرج بـ {code}"
+          assert fails == ["numbers"], f"فشل غير متوقع: {fails}"
+          assert not warns, f"تحذيرات مش متوقعة: {warns}"
+          assert d["production_ready"] is False
+          print("مشروع المثال معاينة فقط: الفشل الوحيد هو قاعدة الأرقام، وصفر تحذيرات")
+          PY
+
+      - name: فحص مشروع أوكارديا - أرقام غير مؤكدة لازم تفشل
+        run: |
+          set +e
+          python scripts/validate-project.py projects/okardia-gardens/project.json
+          code=$?
+          set -e
+          if [ "$code" -eq 0 ]; then
+            echo "خطأ: مشروع بأرقام غير مؤكدة عدى الفحص"
+            exit 1
+          fi
+          echo "الفحص منع المشروع غير المؤكد كما هو متوقع"
+
+      - name: رندر المعاينة لأربع مقاسات
+        run: python engine/preflight.py projects/example/project.json --out out/ci --preview
+
+      - name: التحقق من المخرجات
+        run: |
+          ls -l out/ci
+          test -f out/ci/example-placeholder-1x1.png
+          test -f out/ci/example-placeholder-4x5.png
+          test -f out/ci/example-placeholder-9x16.png
+          test -f out/ci/example-placeholder-16x9.png
+          test -f out/ci/example-placeholder-all-formats.pdf
+          test -f out/ci/summary.json
+          python -c "import json; s=json.load(open('out/ci/summary.json',encoding='utf-8')); assert len(s['formats'])==4; assert s['warnings']==[], s['warnings']; print('4 مقاسات + PDF + summary بدون تحذيرات')"
+
+      - name: رفع المخرجات
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: out/ci

@@ -1,0 +1,60 @@
+{
+  "project": {
+    "name": "مشروع تجريبي",
+    "slug": "example-placeholder",
+    "developer": "مطور تجريبي",
+    "location": "منطقة تجريبية",
+    "type": "compound",
+    "tier": "mid",
+    "stage": "off-plan",
+    "units": "شقق",
+    "areas": "100–180 م²"
+  },
+  "brand": {
+    "name": "علامة تجريبية",
+    "logo": "engine/assets/placeholders/logo-placeholder.png",
+    "colors": {},
+    "fonts": {}
+  },
+  "content": {
+    "kicker": "مشروع تجريبي",
+    "headline_word": "شقتك",
+    "headline": "",
+    "supporting": "",
+    "hero_unit": "",
+    "cta": "كلمنا واتساب",
+    "disclaimer": "",
+    "photo_placeholder": ""
+  },
+  "contact": {
+    "whatsapp": "01000000000",
+    "phone": "",
+    "website": ""
+  },
+  "audience": {
+    "primary": "<الجمهور>",
+    "stage_of_decision": "consideration",
+    "pain": "",
+    "desire": ""
+  },
+  "assets": {
+    "photo": "engine/assets/placeholders/photo-placeholder.jpg",
+    "photo_source": "real_photography",
+    "photo_credit": "",
+    "focus_x": 0.5,
+    "focus_y": 0.5
+  },
+  "formats": [
+    "1x1",
+    "4x5",
+    "9x16",
+    "16x9"
+  ],
+  "provenance": {
+    "source": "ملف تجريبي للأمثلة — مش بيانات مشروع حقيقي",
+    "updated": "2026-12-11",
+    "numbers_confirmed_by_developer": false,
+    "claims": [],
+    "disclosure_required": true
+  }
+}

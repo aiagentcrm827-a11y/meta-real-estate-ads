@@ -1,0 +1,72 @@
+{
+  "project": {
+    "name": "أوكارديا جاردنز",
+    "slug": "okardia-gardens",
+    "developer": "<اسم المطور>",
+    "location": "<الموقع>",
+    "type": "residential",
+    "tier": "mid",
+    "stage": "off-plan",
+    "units": "<عدد الغرف>",
+    "areas": "<المساحات>"
+  },
+  "brand": {
+    "name": "أوكارديا جاردنز",
+    "logo": "projects/okardia-gardens/assets/cs-logo.png",
+    "colors": {
+      "base": "#17352A",
+      "secondary": "#F6F1E7",
+      "accent": "#F28C28",
+      "accent_headline": "#F5A353",
+      "muted": "#E9E2D3",
+      "rule": "#3F6B4E"
+    },
+    "fonts": {}
+  },
+  "content": {
+    "kicker": "أوكارديا جاردنز · <الموقع>",
+    "headline_word": "شقتك",
+    "headline": "شقتك في أوكارديا جاردنز",
+    "supporting": "",
+    "hero_number": "<الرقم البطل>",
+    "hero_unit": "<الوحدة>",
+    "offer": "<المقدم>",
+    "installment": "<القسط>",
+    "delivery": "<موعد التسليم>",
+    "price": "<السعر>",
+    "cta": "اعرف السعر على واتساب",
+    "disclaimer": "تصور فني",
+    "photo_placeholder": "صورة/رندر المشروع"
+  },
+  "contact": {
+    "whatsapp": "",
+    "phone": "",
+    "website": ""
+  },
+  "audience": {
+    "primary": "<الجمهور الأساسي>",
+    "stage_of_decision": "consideration",
+    "pain": "<الاعتراض الأساسي>",
+    "desire": "<الرغبة>"
+  },
+  "assets": {
+    "photo": "projects/okardia-gardens/assets/okardia.jpg",
+    "photo_source": "rendering",
+    "photo_credit": "",
+    "focus_x": 0.5,
+    "focus_y": 0.32
+  },
+  "formats": [
+    "1x1",
+    "4x5",
+    "9x16",
+    "16x9"
+  ],
+  "provenance": {
+    "source": "بيانات المشروع الحقيقية مش في الريبو عن قصد (ريبو عام). كل القيم هنا placeholders، وبتتحط من مصدر خارجي وقت الإنتاج.",
+    "updated": "2026-12-11",
+    "numbers_confirmed_by_developer": false,
+    "claims": [],
+    "disclosure_required": true
+  }
+}
