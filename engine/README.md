@@ -72,5 +72,6 @@ python3 engine/render.py engine/templates/okardia.json
 
 ## اللي لسه ناقص
 
-- لوجو CS (`assets/`) — الصورة الحقيقية للمشروع موجودة في `assets/okardia.jpg`.
+- لوجو CS (`assets/`) — مش موجود لسه.
+- صورة المشروع: حطها في `assets/okardia.jpg` أو مرّرها بـ`--photo`. لو مفيش صورة، المحرك بيرسم بانل فاضي ويحذّر في `summary.json`.
 - أي قالب اتجاه تاني (زاوية مكسورة، استيكر عرض، رقم كامل الشاشة) يتعمل كملف JSON جديد في `templates/` — الكود مش هيتغير.
