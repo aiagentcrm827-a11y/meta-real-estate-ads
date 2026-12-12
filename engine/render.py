@@ -506,11 +506,36 @@ class Renderer:
         raise SystemExit(f"نوع بلوك مش معروف: {kind}")
 
     # ---- اللوجو: نسبة واحدة، بسقف عرض + سقف ارتفاع + حد أدنى
+    def min_scale(self):
+        """أصغر تصبير مسموح: أي بلوك ما ينزلش تحت الحد الأدنى لحجم الخط."""
+        r = self.t.get("rules", {})
+        min_px = float(r.get("min_font_px", 40))
+        headline_px = float(r.get("headline_min_px", 90))
+        cta_px = float(r.get("cta_min_px", 45))
+        fid = self.fmt["id"]
+        need = 0.0
+        for b in (self.t.get("layout", {}).get("top", [])
+                  + self.t.get("layout", {}).get("bottom", [])):
+            if fid in (b.get("skip_formats") or []):
+                continue
+            kind = b.get("type")
+            if kind == "line":
+                floor = headline_px if b.get("primary") else min_px
+                size = float(b.get("size", 0.05))
+            elif kind == "cta":
+                floor = cta_px
+                size = float(b.get("size", 0.045))
+            else:
+                continue
+            if size > 0:
+                need = max(need, floor / (size * self.W))
+        return need * 1.02
+
     def logo_limits(self):
         a = self.t.get("assets", {})
         return (max(1, int(self.W * float(a.get("logo_width", 0.16)))),
                 max(1, int(self.H * float(a.get("logo_max_height", 0.12)))),
-                max(1, int(self.W * float(a.get("logo_min", 0.024)))))
+                max(1, int(min(self.W, self.H) * float(a.get("logo_min", 0.024)))))
 
     def _logo_scaled(self, lg, max_w, max_h):
         scale = min(max_w / lg.width, max_h / lg.height)
@@ -562,14 +587,32 @@ class Renderer:
         # المقاس يقدر يحدد سقف التكبير بتاعه (16:9 أقصر من 9:16 بكتير)
         s = float((self.fmt.get("rules") or {}).get("size_max")
                   or self.t["rules"].get("size_max", 1.0))
-        while s > 0.45:
-            th = self.block_height(top_blocks, width, s)
-            bh = self.block_height(bottom_blocks, width, s)
-            if th + bh + int(self.H * 0.02) <= ty1 - ty0:
-                break
-            s -= 0.02
-        else:
-            self.warnings.append("النص مش داخل في المساحة الآمنة حتى بأصغر تكبير — قلّل سطور أو صغّر المقاسات.")
+        # أصغر تصبير مسموح: النص ما ينزلش تحت الحد الأدنى لحجم الخط
+        s_floor = max(0.45, self.min_scale())
+        # المساحة المطلوبة للوجو جوه المساحة الآمنة (الحد الأدنى + الفجوة)
+        logo_need = self.logo_limits()[2] + int(self.H * 0.01)
+        s_max = s
+
+        def fit(extra, start):
+            """أكبر تصبير يدخل المساحة الآمنة مع مساحة إضافية محجوزة."""
+            t = start
+            while t > s_floor / 1.02:
+                th_ = self.block_height(top_blocks, width, t)
+                bh_ = self.block_height(bottom_blocks, width, t)
+                gap_here = int(48 * (self.W / 1080.0) * t)
+                if th_ + bh_ + gap_here + int(self.H * 0.02) + extra <= ty1 - ty0:
+                    return t, True
+                t -= 0.02
+            return max(t, s_floor / 1.02), False
+
+        s, fits_with_logo = fit(logo_need, s_max)
+        if not fits_with_logo:
+            # الحد الأدنى لحجم الخط بيغلب مساحة اللوجو: النص على حده،
+            # واللوجو بيرجع لمكانه فوق النص بدل ما نكسر قاعدة الخط.
+            s, fits_alone = fit(0, s_max)
+            if not fits_alone:
+                self.warnings.append(
+                    "النص مش داخل في المساحة الآمنة حتى بأصغر تكبير — قلّل سطور أو صغّر المقاسات.")
 
         canvas = Image.new("RGB", (self.W, self.H), self.C["base"])
         d = ImageDraw.Draw(canvas)

@@ -25,8 +25,9 @@ EXAMPLE = ROOT / "projects" / "example" / "project.json"
 FIXTURE = ROOT / "engine" / "tests" / "fixtures" / "project-confirmed.json"
 DESIGNS = ([ROOT / "engine" / "templates" / "design-template.json"]
            + sorted((ROOT / "templates").glob("*/*/design.json")))
-LOGO_MIN = 40          # أقل ضلع مقبول للّوجو بالبكسل
-INSIDE_SAFE = 41       # عدد التركيبات اللي اللوجو فيها جوه المساحة الآمنة (مُقاس)
+LOGO_MIN = 24          # أقل ضلع مقبول للّوجو بالبكسل (2.2% من العرض)
+INSIDE_SAFE = 52       # كل التركيبات: اللوجو جوه المساحة الآمنة (مُقاس)
+SMALLEST_LOGO = 30     # أصغر ضلع لوجو في الـ52 (9x16 للتصميم الافتراضي، مُقاس)
 GAP = 0.01
 
 
@@ -153,15 +154,45 @@ class TestLogoSafeArea(unittest.TestCase):
             sizes.append((min(w, h), name, fmt["id"]))
         smallest = min(sizes)
         self.assertGreaterEqual(smallest[0], LOGO_MIN, f"أصغر لوجو: {smallest}")
+        self.assertEqual(smallest[0], SMALLEST_LOGO, f"أصغر لوجو اتغيّر: {smallest}")
         self.assertEqual(len(sizes), 52)
 
-    def test_nine_by_sixteen_logo_unchanged_in_size(self):
-        """9x16 مش بيتغيّر حجمه ولا شكله — لسه 172×172 فوق النص."""
+    def test_nine_by_sixteen_logo_now_inside_the_safe_area(self):
+        """9x16: اللوجو بقى جوه المساحة الآمنة بدل ما كان فوق الخط عند y=77."""
         project = config.load(FIXTURE)
         tpl = config.compose(project, config.load_design(), ROOT)
         fmt = [f for f in tpl["formats"] if f["id"] == "9x16"][0]
         p = render_probe(tpl, fmt, tpl["assets"])
-        self.assertEqual(p["box"], (64, 77, 172, 172))
+        self.assertEqual(p["box"], (64, 268, 30, 30))
+        L, T, Rt, B = p["safe"]
+        self.assertGreaterEqual(p["box"][1], T)
+
+    def test_text_stays_inside_the_safe_box(self):
+        """الفاصل بين المجموعتين بيتحسب في حلقة الدخول — النص ما ينزلش تحت الحد."""
+        project = config.load(FIXTURE)
+        worst = []
+        for d in DESIGNS:
+            tpl = config.compose(project, design_of(d), ROOT)
+            book = R.FontBook(tpl["fonts"], ROOT / tpl["fonts_dir"])
+            for fmt in tpl["formats"]:
+                blocks = []
+                orig = R.Renderer.one_block
+
+                def rec(self, draw, x, y, width, b, s, measure_only=False):
+                    out = orig(self, draw, x, y, width, b, s, measure_only=measure_only)
+                    if not measure_only:
+                        blocks.append((y, out[0]))
+                    return out
+
+                with mock.patch.object(R.Renderer, "one_block", rec):
+                    rr = R.Renderer(tpl, fmt, book, tpl["assets"])
+                    rr.render()
+                tb, _pb = rr.composition()
+                bottom = max((y + h for y, h in blocks), default=0)
+                worst.append((bottom - tb[3], d.parent.name, fmt["id"]))
+        over = [w for w in worst if w[0] > 0]
+        self.assertEqual(over, [], f"نص تحت المساحة الآمنة: {over}")
+        self.assertEqual(len(worst), 52)
 
     def test_no_new_warnings_in_any_combination(self):
         for name, tpl, fmt, p in self._all():
