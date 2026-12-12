@@ -197,6 +197,16 @@ def compose(project, design, root=None):
                 if isinstance(_blk.get(_key), str):
                     _blk[_key] = numbering.format_text_numbers(_blk[_key], numbering_system)
 
+    # P0-2: اللوجو مكانه brand.logo — قبل كده كان بيتفحص في الفاليديتور
+    # وبعدين يضيع قبل الرندر، فالإعلان كان بيطلع من غير علامة.
+    # الأولوية دايمًا لـassets.logo الصريح لو المشروع حدده بنفسه.
+    assets_out = resolve_assets(project, root)
+    if not assets_out.get("logo") and brand.get("logo"):
+        logo_path = Path(str(brand.get("logo")))
+        if not logo_path.is_absolute():
+            logo_path = root / str(brand.get("logo"))
+        assets_out["logo"] = str(logo_path)
+
     wanted = project.get("formats") or list(FORMAT_IDS)
     if wanted and isinstance(wanted[0], dict):
         wanted = [f["id"] for f in wanted]
@@ -213,7 +223,7 @@ def compose(project, design, root=None):
         "fonts": copy.deepcopy(brand.get("fonts") or design.get("fonts") or {}),
         "colors": copy.deepcopy(brand.get("colors") or design.get("colors") or {}),
         "rules": copy.deepcopy(design.get("rules") or {}),
-        "assets": {**resolve_assets(project, root),
+        "assets": {**assets_out,
                    "focus_x": (project.get("assets") or {}).get("focus_x", 0.5),
                    "focus_y": (project.get("assets") or {}).get("focus_y", 0.5),
                    "logo_width": (project.get("assets") or {}).get("logo_width", 0.16)},

@@ -558,13 +558,20 @@ class Renderer:
         if photo_box and self.t.get("content", {}).get("disclaimer"):
             self.draw_disclaimer(canvas, photo_box, d)
 
-        # اللوجو (لو موجود) في المساحة الآمنة العلوية اليسرى
+        # اللوجو (لو موجود) في المساحة الآمنة العلوية اليسرى.
+        # العرض سقفه logo_width، والارتفاع سقفه المساحة فوق النص — والتصغير
+        # بنسبة واحدة من الاتجاهين، فمفيش قص ومفيش تشويه، والمكان زي ما هو.
         logo = self.assets.get("logo")
         if logo and Path(logo).exists():
             lg = Image.open(logo).convert("RGBA")
-            lw = int(self.W * float(self.t.get("assets", {}).get("logo_width", 0.16)))
-            lg = lg.resize((lw, int(lg.height * lw / lg.width)), Image.LANCZOS)
-            canvas.paste(lg, (tx0, ty0 - lg.height - int(self.H * 0.01)), lg)
+            gap = int(self.H * 0.01)
+            max_w = max(1, int(self.W * float(self.t.get("assets", {}).get("logo_width", 0.16))))
+            max_h = max(1, ty0 - gap)
+            scale = min(max_w / lg.width, max_h / lg.height)
+            lw = max(1, int(lg.width * scale))
+            lh = max(1, int(lg.height * scale))
+            lg = lg.resize((lw, lh), Image.LANCZOS)
+            canvas.paste(lg, (tx0, ty0 - lh - gap), lg)
 
         self.check_sizes(s)
         return canvas
