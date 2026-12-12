@@ -46,6 +46,11 @@ class Assets:
     def needs_disclaimer(self) -> bool:
         return any(i["kind"] != "real" for i in self.items if i["role"].startswith("photo"))
 
+    @property
+    def photo_kind(self) -> str:
+        it = self.by_role("photo")
+        return it["kind"] if it else "missing"
+
     def by_role(self, role):
         for i in self.items:
             if i["role"] == role:
@@ -72,8 +77,13 @@ def resolve(project: dict, base: Path = ROOT) -> Assets:
     if not photo_path.exists() and "placeholder" in str(photo_path):
         a.warnings.append(
             "الصورة التوضيحية مش مولّدة — شغّل: python3 engine/assets/placeholders/make_placeholders.py")
-    kind = "real" if src_kind in REAL_SOURCES else "placeholder"
-    a.add("photo", photo_path, kind, "صورة المشروع" if kind == "real" else "صورة توضيحية مش حقيقية")
+    if src_kind in REAL_SOURCES:
+        kind, label = "real", "صورة المشروع الحقيقية"
+    elif src_kind in ("rendering", "conceptual", "ai"):
+        kind, label = "render", "تصور للمشروع (مش صورة فوتوغرافية)"
+    else:
+        kind, label = "placeholder", "صورة توضيحية مش حقيقية"
+    a.add("photo", photo_path, kind, label)
 
     # معرض اختياري: أي صور إضافية في مجلد المشروع
     gallery = []

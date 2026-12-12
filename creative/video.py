@@ -21,6 +21,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from . import layout as LAY
 from . import textlayer as TL
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,7 +38,33 @@ def ease(x: float) -> float:
     return 1 - (1 - x) ** 3
 
 
-def compute_layout(st, sc: dict, comp: str, W: int, H: int) -> dict:
+def photo_upscale(comp: str, W: int, H: int, safe: dict, src) -> float:
+    """كام مرة هنتكبّر صورة المشروع لو استخدمناها full-bleed في التركيب ده؟"""
+    if not src:
+        return 1.0
+    sw, sh = src
+    if comp == "inset-frame":
+        w = (W - 2 * safe["side"])
+        return max(1.0, w / sw)
+    if comp in ("band-up", "band-low", "hero-card", "side-block", "stat-row"):
+        return max(W / sw, H / sh)
+    return 1.0
+
+
+def photo_metrics(rect, src) -> tuple:
+    """(التكبير الفعلي، نسبة الصورة الظاهرة) لصورة في مستطيل."""
+    if not src or not rect:
+        return (1.0, 1.0)
+    sw, sh = src
+    rw, rh = rect[2] - rect[0], rect[3] - rect[1]
+    if rw <= 0 or rh <= 0:
+        return (1.0, 1.0)
+    scale = max(rw / sw, rh / sh)
+    visible = (rw / scale) * (rh / scale) / float(sw * sh)
+    return (round(scale, 3), round(min(1.0, visible), 3))
+
+
+def compute_layout(st, sc: dict, comp: str, W: int, H: int, src=None) -> dict:
     """هندسة المشهد لمقاس واحد: بلوك + صورة + منطقة نص. إعادة تركيب، مش قص."""
     safe = st.p["_safe"]
     scale = st.p["_scale"]
@@ -52,7 +79,22 @@ def compute_layout(st, sc: dict, comp: str, W: int, H: int) -> dict:
     align, theme = "right", "dark"
     photo = [(0, 0, W, H)]
 
-    if comp == "band-up":
+    # تكبير صامت = ممنوع: لو الصورة أصغر من إنها تتقص كامل، نعرضها كاملة في شريط
+    if src and comp in ("band-up", "band-low", "hero-card", "side-block", "stat-row"):
+        if photo_upscale(comp, W, H, safe, src) > LAY.MAX_UPSCALE:
+            comp = "photo-band"
+
+    if comp == "photo-band":
+        # الصورة بعرض الكادر كامل (هي محتوى مش نص، فمش محتاجة هوامش جانبية)
+        band_h = int(round(W * src[1] / src[0]))
+        area_bottom = H - safe["bottom"]
+        panel_top = area_bottom - stack - pad
+        room = panel_top - 26 * scale - safe["top"] - band_h
+        top = safe["top"] + max(0, int(room / 2))
+        photo = [(0, top, W, top + band_h)]
+        panel = (0, panel_top, W, H)
+        area = (x0 + pad, panel_top + pad, x1 - pad, panel_top + pad + stack)
+    elif comp == "band-up":
         area_top = safe["top"]
         panel = (0, 0, W, area_top + stack + pad + disc_h)
         area = (x0 + pad, area_top, x1 - pad, area_top + stack)
@@ -86,7 +128,7 @@ def compute_layout(st, sc: dict, comp: str, W: int, H: int) -> dict:
     else:
         raise SystemExit(f"تركيب فيديو غير معروف: {comp}")
 
-    return {"panel": tuple(int(v) for v in panel), "area": tuple(int(v) for v in area),
+    return {"comp": comp, "panel": tuple(int(v) for v in panel), "area": tuple(int(v) for v in area),
             "photo": [tuple(int(v) for v in r) for r in photo],
             "align": align, "theme": theme, "k": k, "stack": stack}
 
@@ -101,6 +143,7 @@ class FrameRenderer:
         self.st = stills.Stills(params)
         self.C = self.st.C
         self._photo_cache = {}
+        self.src_size = self._probe_photo()
         self.demo_badge = demo_badge
         self.prep = [self._prep(dict(s)) for s in scenes]
         self.starts, t = [], 0.0
@@ -113,6 +156,17 @@ class FrameRenderer:
             lg = Image.open(logo_path).convert("RGBA")
             size = int(min(self.W, self.H) * 0.085)
             self.logo = lg.resize((size, size), Image.LANCZOS)
+
+    def _probe_photo(self):
+        """مقاس صورة المشروع الأصلي — أساس قرار التكبير."""
+        for spec in (self.p.get("shots") or {}).values():
+            src = (spec or {}).get("src")
+            if src:
+                path = Path(self.p["_photo_dir"]) / src
+                if path.exists():
+                    with Image.open(path) as im:
+                        return im.size
+        return None
 
     def _photo(self, key: str, rect):
         w, h = rect[2] - rect[0], rect[3] - rect[1]
@@ -134,7 +188,7 @@ class FrameRenderer:
 
     def _prep(self, sc: dict) -> dict:
         sc["comp"] = self.p.get("_comp_map", {}).get(sc.get("comp"), sc.get("comp"))
-        lay = compute_layout(self.st, sc, sc["comp"], self.W, self.H)
+        lay = compute_layout(self.st, sc, sc["comp"], self.W, self.H, self.src_size)
         layer = Image.new("RGBA", (self.W, self.H), (0, 0, 0, 0))
         d = ImageDraw.Draw(layer)
         marks = {}
@@ -284,6 +338,7 @@ class FrameRenderer:
         self._draw_text(canvas, pr, lt, off)
         self._draw_disclaimer(canvas, pr, off)
         self._draw_logo(canvas, lt)
+        self._draw_demo_badge(canvas)
         return canvas
 
     def frame(self, idx: int):
@@ -309,12 +364,7 @@ class FrameRenderer:
                         bar = int(10 * self.st.p["_scale"])
                         ImageDraw.Draw(img).rectangle(
                             [self.W - cut - bar, 0, self.W - cut, self.H], fill=self.C["orange"])
-        img = img.convert("RGB")
-        if self.demo_badge:
-            rgba = img.convert("RGBA")
-            self._draw_demo_badge(rgba)
-            img.paste(rgba.convert("RGB"))
-        return img
+        return img.convert("RGB")
 
     @property
     def frame_count(self) -> int:

@@ -23,7 +23,7 @@ def _tpl(text: str, facts: Facts) -> str:
     for key in ("area", "area_hero", "location", "down_payment", "price", "installment",
                 "delivery", "units", "project_name", "developer",
                 "down_payment_spoken", "installment_spoken", "delivery_spoken",
-                "area_max_spoken", "price_spoken"):
+                "area_max_spoken", "price_spoken", "brand_name"):
         token = "{" + key + "}"
         if token in out:
             val = facts.get(key)
@@ -35,6 +35,17 @@ def _tpl(text: str, facts: Facts) -> str:
 
 # (id, الاسم, يحتاج, الأولوية, القالب)
 ARCHETYPES = [
+    dict(
+        id="brand", name="الهوية", needs=("project_name", "brand_name"), priority=99,
+        audience="أي حد بيشوف المشروع لأول مرة",
+        objection="مش عارف المشروع ده إيه",
+        hook="{project_name}",
+        headline="{project_name}",
+        hero="location",
+        primary="{project_name} من {brand_name}. كلمنا واتساب.",
+        description="{brand_name} · {project_name}",
+        beats=("hook_brand", "cta"),
+    ),
     dict(
         id="price_entry", name="مدخل السعر", needs=("down_payment",), priority=1,
         audience="أسرة بتدور على أول سكن وميزانيتها محدودة",
@@ -159,6 +170,8 @@ VO = {
     "hook_developer": "المطور اللي ورا المشروع.",
     "hook_offplan": "المشروع لسه في مرحلة الإنشاء.",
     "hook_ready": "المشروع جاهز للاستلام.",
+    "hook_brand": "{project_name}.",
+    "value_brand": "من {brand_name}.",
     "value_down": "المقدم {down_payment_spoken}، والباقي تقسيط.",
     "value_area": "مساحة {area_max_spoken} متر، تتوزع صح.",
     "value_price": "سعر يبدأ من {price_spoken}.",
@@ -229,11 +242,16 @@ def generate(facts: Facts, limit: int = 10) -> dict:
         if len(made) >= limit:
             break
 
-    if len(made) < 5:
+    warnings = []
+    if not made:
         raise SystemExit(
-            "الزوايا المتاحة أقل من 5 — بيانات المشروع ناقصة. الناقص: "
+            "مفيش أي زاوية ممكنة — البيانات التجارية ناقصة كلها. الناقص: "
             + ", ".join(facts.missing))
-    return {"angles": made, "skipped": skipped, "count": len(made)}
+    if len(made) < 5:
+        warnings.append(
+            f"الزوايا المتاحة {len(made)} بس (المطلوب 5–10). الناقص في البيانات: "
+            + ", ".join(facts.missing))
+    return {"angles": made, "skipped": skipped, "count": len(made), "warnings": warnings}
 
 
 def vo_line(key: str, facts: Facts) -> str:

@@ -78,6 +78,21 @@ creative/
 بيرندر 13 تصميم × 4 مقاسات = 52 صورة، ويقارن sha256. النتيجة بعد إضافة المحرك:
 52/52 مطابقة، 0 متغير.
 
+## 3.6 دقة صورة المشروع (ممنوع التكبير الصامت)
+
+`layout.MAX_UPSCALE = 1.6`. لو التركيب هيحتاج تكبير أكبر من كده، بيتحوّل تلقائيًا
+لـ`photo-band`: الصورة تتعرض كاملة بعرض الكادر بمقاسها الطبيعي، والنص في بلوك تحتها.
+والـQC فيه فحص إلزامي `assets.resolution` بيطبع لكل مقاس: التكبير الفعلي ونسبة
+الصورة الظاهرة.
+
+مثال حقيقي (رندر 1280×716):
+| المقاس | التكبير | الظاهر من الصورة |
+|---|---|---|
+| 9:16 | 1.00× | 100% (شريط كامل العرض) |
+| 4:5 | 1.00× | 100% (شريط كامل العرض) |
+| 1:1 | 1.51× | 56% (قص كامل مسموح) |
+| 16:9 | 1.51× | 99% (نفس النسبة) |
+
 ## 4. المقاسات
 
 | ID | البكسل | التركيب | المساحة الآمنة |
@@ -102,8 +117,8 @@ creative/
 
 ## 6. بوابة الـQC
 
-17 فحص، 16 منهم إلزامي: `numbers.source` · `claims.banned` · `layout.safe` ·
-`design.contrast` (≥4.5:1) · `text.collision` · `frame.deadspace` · `layout.balance` · `typography.coverage` ·
+18 فحص، 17 منهم إلزامي: `numbers.source` · `claims.banned` · `layout.safe` ·
+`design.contrast` (≥4.5:1) · `text.collision` · `frame.deadspace` · `layout.balance` · `typography.coverage` · `assets.resolution` ·
 `assets.present` · `video.streams` · `video.spec` · `video.decode` · `video.motion` ·
 `audio.present` · `audio.levels` · `formats.complete`.
 فحوص الفيديو بتتشغّل على كل مقاس، وفحص الفراغ بيفك ترميز الفيديو كله.

@@ -63,9 +63,23 @@ class AnglesTest(unittest.TestCase):
             for need in a["facts_used"]:
                 self.assertTrue(f.has(need))
 
-    def test_too_little_data_refuses_instead_of_inventing(self):
+    def test_too_little_data_keeps_only_brand_and_warns(self):
         f = _facts(**{"content.price": "<السعر>", "content.installment": "<القسط>",
-                      "content.offer": "<المقدم>", "project.areas": "<المساحة>"})
+                      "content.offer": "<المقدم>", "project.areas": "<المساحة>",
+                      "project.location": "", "project.developer": "",
+                      "content.delivery": "<التسليم>", "project.units": ""})
+        res = A.generate(f)
+        self.assertGreaterEqual(res["count"], 1)
+        self.assertLess(res["count"], 5)
+        self.assertEqual([a["id"] for a in res["angles"]], ["brand"])
+        self.assertTrue(res["warnings"], "لازم تحذير إن البيانات ناقصة")
+
+    def test_no_facts_at_all_refuses(self):
+        f = _facts(**{"project.name": "", "brand.name": "", "content.price": "<السعر>",
+                      "content.installment": "<القسط>", "content.offer": "<المقدم>",
+                      "project.areas": "<المساحة>", "project.location": "",
+                      "project.developer": "", "content.delivery": "<التسليم>",
+                      "project.units": ""})
         with self.assertRaises(SystemExit):
             A.generate(f)
 

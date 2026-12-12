@@ -104,7 +104,7 @@ def run(project_path, out_dir="out/creative", formats=("9x16", "4x5", "1x1"),
 
     # 5) الفيديو
     badge = BADGE.get(mode)
-    video_results, layout_reports = {}, []
+    video_results, layout_reports, res_rows = {}, [], []
     audio_info = None
     if make_video:
         audio_info = AUD.build(chosen, out / "audio", vo_file=vo)
@@ -146,6 +146,7 @@ def run(project_path, out_dir="out/creative", formats=("9x16", "4x5", "1x1"),
             # إطار معاينة
             prev = out / "video" / f"preview-{fid}.png"
             renderer.frame(int(renderer.frame_count * 0.45)).save(prev)
+            res_rows.append(_resolution_row(fid, renderer))
             video_results[fid]["preview_frame"] = str(prev)
             video_results[fid]["frame_analysis"] = QC.analyze_video_frames(
                 target, windows, fps=fps)
@@ -165,6 +166,7 @@ def run(project_path, out_dir="out/creative", formats=("9x16", "4x5", "1x1"),
         fam = ((project.get("brand") or {}).get("fonts") or {}).get("display") or "Cairo"
         QC.check_typography(rep, Path(LAY.ROOT) / "engine" / "assets" / "fonts" / font_rel, fam)
     if video_results:
+        QC.check_resolution(rep, res_rows)
         for fid in formats:
             QC.check_video(rep, video_results[fid],
                            {"w": LAY.format_spec(fid)["w"], "h": LAY.format_spec(fid)["h"],
@@ -203,6 +205,21 @@ def run(project_path, out_dir="out/creative", formats=("9x16", "4x5", "1x1"),
     (out / "report.md").write_text(_report_md(manifest, rep, facts, chosen, ang),
                                    encoding="utf-8")
     return manifest
+
+
+def _resolution_row(fmt_id: str, renderer) -> dict:
+    """أسوأ تكبير في المقاس ده (على كل المشاهد)."""
+    src = renderer.src_size
+    worst_up, worst_vis = 1.0, 1.0
+    for pr in renderer.prep:
+        rects = pr["lay"].get("photo") or []
+        if not rects:
+            continue
+        up, vis = VID.photo_metrics(rects[0], src)
+        if up > worst_up:
+            worst_up, worst_vis = up, vis
+    return {"format": fmt_id, "upscale": worst_up, "visible": worst_vis,
+            "src": list(src) if src else None}
 
 
 def _hex(rgb):

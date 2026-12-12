@@ -87,8 +87,11 @@ def build_script(angle: dict, facts: Facts, with_stats: bool = True) -> dict:
               "text_anim": "words", "sfx": [], "shot": "hero", "motion": "push"}
 
         if kind == "hook":
-            sc.update(comp="band-up", kicker=kicker_default,
-                      headline=_short(angle["hook"], 5), vo=A.vo_line(beat, facts))
+            head = _short(angle["hook"], 5)
+            kick = kicker_default
+            if kick and head and kick.strip() == head.strip():
+                kick = facts.get("brand_name") if facts.get("brand_name") != head else ""
+            sc.update(comp="band-up", kicker=kick, headline=head, vo=A.vo_line(beat, facts))
             sc["sfx"] = ["whoosh"]
         elif kind == "value":
             block = _price_block(facts, hero)
@@ -103,9 +106,12 @@ def build_script(angle: dict, facts: Facts, with_stats: bool = True) -> dict:
             fact_key = beat.replace("proof_", "")
             fact_key = {"installment": "installment", "area": "area",
                         "place": "location"}.get(fact_key, "area")
+            value = facts.get(fact_key) or facts.get("area")
+            if not value:
+                warnings.append(f"{sid}: اتشال — مفيش قيمة للعرض")
+                continue
             sc.update(comp="side-block", kicker=UNIT_LABEL.get(fact_key, ""),
-                      headline=facts.get(fact_key) or facts.get("area"),
-                      detail=("في " + location) if location else "",
+                      headline=value, detail=("في " + location) if location else "",
                       shot="garden", motion="pan-l", vo=A.vo_line(beat, facts))
         elif kind == "stats":
             sc.update(comp="stat-row", kicker=project, stats=_stats(facts),
@@ -127,6 +133,11 @@ def build_script(angle: dict, facts: Facts, with_stats: bool = True) -> dict:
 
         if sc.get("vo"):
             sc["vo"] = _fit_vo(sc["vo"], dur, warnings, sid)
+        # مشهد من غير أي نص على الشاشة = مشهد فاضي، بيتشال
+        has_text = any(sc.get(k) for k in ("headline", "price", "stats", "detail", "cta"))
+        if not has_text:
+            warnings.append(f"{sid}: اتشال — مفيش نص متاح من البيانات")
+            continue
         scenes.append({k: v for k, v in sc.items() if v not in (None, "", [])})
 
     total = round(sum(s["dur"] for s in scenes), 2)
