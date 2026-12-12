@@ -2,15 +2,14 @@
 """video.py — محرك الفيديو الحقيقي: Pillow بيرسم كل إطار، ffmpeg بياخد rawvideo ويطلع MP4.
 
 القرار المعماري: الإنتاج بـPython + Pillow + ffmpeg (مش Remotion). الأسباب:
-  1. نفس محرك الصور الحالي (تشكيل عربي RTL/libraqm، الخطوط، الأرقام، المساحات الآمنة)
-     = صفر انحراف بصري بين التصميم الثابت والفيديو.
-  2. حتمية: نفس الإدخال = نفس الملف بالبايت (اتأكدنا في اختبار الحتمية).
-  3. مفيش Node/Chromium في مسار الإنتاج، ولا اعتماد على متصفح على السيرفر.
-  4. رخصة واحدة: Pillow (HPND) + ffmpeg (LGPL/GPL حسب البناء) — بدون قيود Remotion.
-Remotion يفضل أداة معاينة/مصدر params في الاستوديو بس، وبرّه مسار الإنتاج.
+  1. نفس خطوط وأرقام وتشكيل المحرك الحالي (libraqm/RTL) = صفر انحراف بصري.
+  2. حتمية: نفس الإدخال = نفس الملف بالبايت.
+  3. مفيش Node/Chromium في مسار الإنتاج.
+  4. رخصة واحدة: Pillow + ffmpeg.
+Remotion يفضل أداة معاينة في الاستوديو بس، وبرّه مسار الإنتاج.
 
-المراجع البصرية: بيستخدم stills.Stills.build()/shot()/text() عشان التكوين والقياس
-يفضلوا نفس محرك الصور، من غير أي تعديل في engine/.
+كل عنصر نص بيترسم لوحده وبيتسجل صندوقه (textlayer) عشان بوابة الـQC تفحص
+تصادم حقيقي على الصناديق المرسومة، مش على تقدير.
 """
 from __future__ import annotations
 
@@ -22,6 +21,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from . import textlayer as TL
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "engine"))
 
@@ -29,7 +30,6 @@ import stills  # noqa: E402
 
 MAX_ZOOM = 1.14
 TRANSITION_DUR = 0.30
-DARK_COMPS = {"band-up", "band-low", "side-block", "inset-frame", "stat-row"}
 
 
 def ease(x: float) -> float:
@@ -37,9 +37,61 @@ def ease(x: float) -> float:
     return 1 - (1 - x) ** 3
 
 
-class FrameRenderer:
-    """يرسم إطارات فيديو لمقاس واحد من قائمة مشاهد."""
+def compute_layout(st, sc: dict, comp: str, W: int, H: int) -> dict:
+    """هندسة المشهد لمقاس واحد: بلوك + صورة + منطقة نص. إعادة تركيب، مش قص."""
+    safe = st.p["_safe"]
+    scale = st.p["_scale"]
+    pad = 46 * scale
+    x0, x1 = safe["side"], W - safe["side"]
+    maxw = (x1 - x0) - 2 * pad
+    disc = (st.p.get("brand") or {}).get("disclaimer") or ""
+    disc_h = (st.p["_type"]["disc"] * scale * 2.1) if disc else 0
+    k = TL.fit_k(st, sc, maxw)
+    stack = TL.stack_height(st, sc, k)
+    box_h = stack + 2 * pad + disc_h
+    align, theme = "right", "dark"
+    photo = [(0, 0, W, H)]
 
+    if comp == "band-up":
+        area_top = safe["top"]
+        panel = (0, 0, W, area_top + stack + pad + disc_h)
+        area = (x0 + pad, area_top, x1 - pad, area_top + stack)
+        photo = [(0, panel[3], W, H)]
+    elif comp == "band-low":
+        area_bottom = H - safe["bottom"]
+        panel = (0, area_bottom - stack - pad, W, H)
+        area = (x0 + pad, area_bottom - stack, x1 - pad, area_bottom)
+    elif comp == "hero-card":
+        align, theme = "center", "light"
+        area_bottom = H - safe["bottom"]
+        card_w = min(x1 - x0, max(W * 0.66, maxw * 0.9 + 2 * pad))
+        cx0 = (W - card_w) / 2
+        panel = (cx0, area_bottom - stack - pad, cx0 + card_w, area_bottom + pad + disc_h)
+        area = (panel[0] + pad, area_bottom - stack, panel[2] - pad, area_bottom)
+    elif comp == "side-block":
+        pw = min(W * 0.60, max(W * 0.42, maxw * 0.55 + 2 * pad))
+        area_bottom = H - safe["bottom"]
+        panel = (W - pw, area_bottom - stack - pad, W, H)
+        area = (panel[0] + pad, area_bottom - stack, W - safe["side"] - pad * 0.4,
+                area_bottom)
+    elif comp == "inset-frame":
+        area_bottom = H - safe["bottom"]
+        panel = (0, area_bottom - stack - pad, W, H)
+        area = (x0 + pad, area_bottom - stack, x1 - pad, area_bottom)
+        photo = [(x0, safe["top"], x1, panel[1] - 26 * scale)]
+    elif comp == "stat-row":
+        area_bottom = H - safe["bottom"]
+        panel = (0, area_bottom - stack - pad, W, H)
+        area = (x0 + pad, area_bottom - stack, x1 - pad, area_bottom)
+    else:
+        raise SystemExit(f"تركيب فيديو غير معروف: {comp}")
+
+    return {"panel": tuple(int(v) for v in panel), "area": tuple(int(v) for v in area),
+            "photo": [tuple(int(v) for v in r) for r in photo],
+            "align": align, "theme": theme, "k": k, "stack": stack}
+
+
+class FrameRenderer:
     def __init__(self, params: dict, scenes: list, fps: int = 30, logo_path=None,
                  demo_badge: str | None = None):
         self.p = params
@@ -59,10 +111,9 @@ class FrameRenderer:
         self.logo = None
         if logo_path and Path(logo_path).exists():
             lg = Image.open(logo_path).convert("RGBA")
-            size = int(min(self.W, self.H) * 0.10)
+            size = int(min(self.W, self.H) * 0.085)
             self.logo = lg.resize((size, size), Image.LANCZOS)
 
-    # ---------- تحضير ----------
     def _photo(self, key: str, rect):
         w, h = rect[2] - rect[0], rect[3] - rect[1]
         if w <= 0 or h <= 0:
@@ -83,25 +134,23 @@ class FrameRenderer:
 
     def _prep(self, sc: dict) -> dict:
         sc["comp"] = self.p.get("_comp_map", {}).get(sc.get("comp"), sc.get("comp"))
-        b = self.st.build(sc, self.W, self.H)
+        lay = compute_layout(self.st, sc, sc["comp"], self.W, self.H)
         layer = Image.new("RGBA", (self.W, self.H), (0, 0, 0, 0))
         d = ImageDraw.Draw(layer)
-        self.st.marks = {}
-        self.st.text(d, sc, b["area"], b["align"], b["theme"], b["k"], self.W)
-        marks = dict(self.st.marks)
-        theme = b["theme"]
+        marks = {}
+        boxes = TL.draw(d, self.st, sc, lay["area"], lay["align"], lay["theme"], lay["k"], marks)
+        theme = lay["theme"]
         ink = self.C["cream"] if theme == "dark" else self.C["green"]
         sub = self.C["kicker"] if theme == "dark" else self.C["mid"]
         fill = self.C["green"] if theme == "dark" else self.C["cream"]
-        shots = [{"r": sh["r"], "base": self._photo(sh["key"], sh["r"]),
-                  "motion": sh.get("motion"), "radius": sh.get("radius", 0),
-                  "focal": ((self.p.get("shots") or {}).get(sh["key"]) or {}).get("focal", [0.5, 0.5])}
-                 for sh in b["shots"]]
-        return {"sc": sc, "b": b, "layer": layer, "marks": marks, "shots": shots,
-                "ink": ink, "sub": sub, "fill": fill, "theme": theme,
+        key = sc.get("shot") or "hero"
+        focal = ((self.p.get("shots") or {}).get(key) or {}).get("focal", [0.5, 0.5])
+        shots = [{"r": r, "base": self._photo(key, r), "motion": sc.get("motion"),
+                  "focal": focal} for r in lay["photo"]]
+        return {"sc": sc, "lay": lay, "layer": layer, "marks": marks, "elements": boxes,
+                "shots": shots, "ink": ink, "sub": sub, "fill": fill, "theme": theme,
                 "ink_box": layer.getbbox()}
 
-    # ---------- الرسم ----------
     def _draw_shot(self, canvas, shot, lt: float, dur: float):
         r = shot["r"]
         w, h = r[2] - r[0], r[3] - r[1]
@@ -127,39 +176,30 @@ class FrameRenderer:
         cy = fy * base.height
         x0 = int(max(0, min(base.width - cw, cx - cw / 2)))
         y0 = int(max(0, min(base.height - ch, cy - ch / 2)))
-        crop = base.crop((x0, y0, x0 + cw, y0 + ch)).resize((w, h), Image.BILINEAR)
-        radius = shot.get("radius") or 0
-        if radius:
-            mask = Image.new("L", (w, h), 0)
-            ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], radius=int(radius), fill=255)
-            canvas.paste(crop, (r[0], r[1]), mask)
-        else:
-            canvas.paste(crop, (r[0], r[1]))
+        canvas.paste(base.crop((x0, y0, x0 + cw, y0 + ch)).resize((w, h), Image.BILINEAR),
+                     (r[0], r[1]))
 
     def _panel_offset(self, pr: dict, lt: float) -> int:
-        ph = pr["b"]["panel"][3] - pr["b"]["panel"][1]
+        ph = pr["lay"]["panel"][3] - pr["lay"]["panel"][1]
         k = 1 - ease(lt / 0.34)
-        comp = pr["sc"]["comp"]
-        if comp == "band-up":
-            return int(-ph * 0.22 * k)
-        return int(ph * 0.20 * k)
+        if pr["sc"]["comp"] == "band-up":
+            return int(-ph * 0.20 * k)
+        if pr["sc"]["comp"] == "hero-card":
+            return int(ph * 0.10 * k)
+        return int(ph * 0.16 * k)
 
     def _draw_panel(self, canvas, pr: dict, off: int, lt: float = 1.0):
-        p = pr["b"]["panel"]
+        p = pr["lay"]["panel"]
         box = [p[0], p[1] + off, p[2], p[3] + off]
         d = ImageDraw.Draw(canvas)
         if pr["sc"]["comp"] == "hero-card":
-            k = 0.94 + 0.06 * ease(lt / 0.30)
+            k = 0.95 + 0.05 * ease(lt / 0.30)
             cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
             w, h = (box[2] - box[0]) * k / 2, (box[3] - box[1]) * k / 2
-            box = [cx - w, cy - h, cx + w, cy + h]
-            d.rounded_rectangle(box, radius=int(26 * self.st.p["_scale"]), fill=pr["fill"])
+            d.rounded_rectangle([cx - w, cy - h, cx + w, cy + h],
+                                radius=int(26 * self.st.p["_scale"]), fill=pr["fill"])
         else:
             d.rectangle(box, fill=pr["fill"])
-        # البلوكات السفلية بتكمل لحد حرف الكادر (مفيش فراغ ميت تحت)
-        core_bottom = self.H - self.p["_safe"]["bottom"]
-        if p[3] >= core_bottom - 2 and box[3] < self.H:
-            d.rectangle([box[0], box[3], box[2], self.H], fill=pr["fill"])
 
     def _draw_text(self, canvas, pr: dict, lt: float, off: int):
         alpha = ease(lt / 0.42)
@@ -167,13 +207,12 @@ class FrameRenderer:
             return
         reveal = ease(max(0.0, lt - 0.06) / 0.60)
         dy = off + int((1 - alpha) * 16)
-        layer = pr["layer"]
         box = pr["ink_box"]
         if box is None:
             return
         x_from = int(box[2] - (box[2] - box[0]) * max(0.0, min(1.0, reveal)))
         y_to = max(1, self.H - max(0, dy))
-        region = layer.crop((x_from, 0, self.W, y_to))
+        region = pr["layer"].crop((x_from, 0, self.W, y_to))
         if alpha < 0.995:
             region = region.copy()
             region.putalpha(region.getchannel("A").point(lambda v: int(v * alpha)))
@@ -186,18 +225,16 @@ class FrameRenderer:
         grow = ease(max(0.0, lt - 0.10) / 0.45)
         if grow <= 0.02:
             return
-        w = int(min(self.W * 0.16, 120 * self.st.p["_scale"]) * grow)
+        w = int(min(self.W * 0.16, 130 * self.st.p["_scale"]) * grow)
         h = max(4, int(7 * self.st.p["_scale"]))
-        x1 = box[2]
-        y = box[1] - int(20 * self.st.p["_scale"]) + off
-        ImageDraw.Draw(canvas).rectangle([x1 - w, y, x1, y + h], fill=self.C["orange"])
+        y = box[1] - int(22 * self.st.p["_scale"]) + off
+        ImageDraw.Draw(canvas).rectangle([box[2] - w, y, box[2], y + h], fill=self.C["orange"])
 
     def _draw_disclaimer(self, canvas, pr: dict, off: int):
-        """الإفصاح («تصور فني») لازم يفضل ظاهر في كل المشاهد، جوه البلوك."""
         text = (self.p.get("brand") or {}).get("disclaimer")
         if not text:
             return
-        p = pr["b"]["panel"]
+        p = pr["lay"]["panel"]
         avail = (p[2] - p[0]) - int(40 * self.st.p["_scale"])
         fs = int(self.p["_type"]["disc"] * self.st.p["_scale"])
         while fs > 11 and self.st.B.w(text, fs, 700) > avail:
@@ -207,7 +244,8 @@ class FrameRenderer:
         f = self.st.B.font(fs, 700)
         color = self.C["cream"] if pr["theme"] == "dark" else self.C["green"]
         x = (p[0] + p[2]) // 2
-        y = p[3] + off - int(30 * self.st.p["_scale"])
+        # الإفصاح يلزق في آخر المحتوى، مش مدفوع لحرف الكادر
+        y = pr["lay"]["area"][3] + off + int(40 * self.st.p["_scale"])
         ImageDraw.Draw(canvas).text((x, y), text, font=f, fill=color + (255,), anchor="ms",
                                     direction="rtl", language="ar")
 
@@ -217,10 +255,10 @@ class FrameRenderer:
         a = ease(max(0.0, lt - 0.35) / 0.45)
         if a <= 0.02:
             return
-        side = self.fmt["safe"]["side"]
+        side = self.p["_safe"]["side"]
         lg = self.logo.copy()
         lg.putalpha(lg.getchannel("A").point(lambda v: int(v * a)))
-        canvas.alpha_composite(lg, (self.W - side - lg.width, side))
+        canvas.alpha_composite(lg, (self.W - side - lg.width, max(12, int(side * 0.4))))
 
     def _draw_demo_badge(self, canvas):
         if not self.demo_badge:
@@ -272,15 +310,11 @@ class FrameRenderer:
                         ImageDraw.Draw(img).rectangle(
                             [self.W - cut - bar, 0, self.W - cut, self.H], fill=self.C["orange"])
         img = img.convert("RGB")
-        self._draw_demo_badge_rgb(img)
+        if self.demo_badge:
+            rgba = img.convert("RGBA")
+            self._draw_demo_badge(rgba)
+            img.paste(rgba.convert("RGB"))
         return img
-
-    def _draw_demo_badge_rgb(self, img):
-        if not self.demo_badge:
-            return
-        rgba = img.convert("RGBA")
-        self._draw_demo_badge(rgba)
-        img.paste(rgba.convert("RGB"))
 
     @property
     def frame_count(self) -> int:

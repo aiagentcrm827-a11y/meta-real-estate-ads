@@ -117,11 +117,26 @@ def run(project_path, out_dir="out/creative", formats=("9x16", "4x5", "1x1"),
             renderer = VID.FrameRenderer(params, chosen["scenes"], fps=fps,
                                          logo_path=assets.by_role("logo")["path"],
                                          demo_badge=badge)
+            windows = []
+            t_cursor = 0.0
             for pr in renderer.prep:
+                p_ = pr["lay"]["panel"]
+                # نطاق القياس = البلوك مقصوص على المساحة الآمنة (شريط UI مش مساحة تصميم)
+                cy0 = max(p_[1], spec["safe"]["top"])
+                cy1 = min(p_[3], renderer.H - spec["safe"]["bottom"])
+                cx0 = max(p_[0], spec["safe"]["side"])
+                cx1 = min(p_[2], renderer.W - spec["safe"]["side"])
+                if cy1 - cy0 < 40 or cx1 - cx0 < 40:
+                    cy0, cy1, cx0, cx1 = p_[1], p_[3], p_[0], p_[2]
+                rect = (cx0 / renderer.W, cy0 / renderer.H,
+                        cx1 / renderer.W, cy1 / renderer.H)
+                windows.append((t_cursor, t_cursor + float(pr["sc"]["dur"]), [rect]))
+                t_cursor += float(pr["sc"]["dur"])
                 layout_reports.append({
                     "format": fid, "scene": pr["sc"]["id"], "w": renderer.W,
                     "h": renderer.H, "safe": spec["safe"], "ink": _hex(pr["ink"]),
                     "fill": _hex(pr["fill"]), "ink_box": list(pr["ink_box"] or []),
+                    "elements": pr["elements"], "panel": list(p_),
                 })
             target = out / "video" / f"{project['project'].get('slug', 'project')}-{fid}.mp4"
             video_results[fid] = renderer.render(target, audio=audio_info["path"],
@@ -132,6 +147,8 @@ def run(project_path, out_dir="out/creative", formats=("9x16", "4x5", "1x1"),
             prev = out / "video" / f"preview-{fid}.png"
             renderer.frame(int(renderer.frame_count * 0.45)).save(prev)
             video_results[fid]["preview_frame"] = str(prev)
+            video_results[fid]["frame_analysis"] = QC.analyze_video_frames(
+                target, windows, fps=fps)
             _dump(out / "video" / f"{fid}.json", video_results[fid])
 
     # 6) QC
@@ -140,12 +157,15 @@ def run(project_path, out_dir="out/creative", formats=("9x16", "4x5", "1x1"),
     if layout_reports:
         QC.check_layout(rep, layout_reports)
         QC.check_contrast(rep, layout_reports)
+        QC.check_collision(rep, layout_reports)
+        QC.check_balance(rep, layout_reports)
     QC.check_assets(rep, assets)
     if video_results:
-        first = video_results[formats[0]]
-        QC.check_video(rep, first, {"w": LAY.format_spec(formats[0])["w"],
-                                    "h": LAY.format_spec(formats[0])["h"],
-                                    "fps": fps, "duration": chosen["total_duration"]})
+        for fid in formats:
+            QC.check_video(rep, video_results[fid],
+                           {"w": LAY.format_spec(fid)["w"], "h": LAY.format_spec(fid)["h"],
+                            "fps": fps, "duration": chosen["total_duration"]})
+        QC.check_deadspace(rep, {f: video_results[f]["frame_analysis"] for f in formats})
         QC.check_audio(rep, audio_info)
     QC.check_formats(rep, video_results, list(formats) if make_video else [])
     QC.check_confirmation(rep, facts, mode)

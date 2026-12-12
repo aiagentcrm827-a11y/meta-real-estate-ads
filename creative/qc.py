@@ -15,9 +15,151 @@ from .facts import numbers_in
 
 BLOCKING = {
     "numbers.source", "claims.banned", "layout.safe", "design.contrast",
+    "text.collision", "frame.deadspace", "layout.balance",
     "assets.present", "video.streams", "video.spec", "video.decode",
     "video.motion", "audio.present", "audio.levels", "formats.complete",
 }
+
+NESTED_ROLES = (frozenset(("cta_label", "cta_button")),)
+
+
+def _overlap(a, b):
+    x0 = max(a[0], b[0])
+    y0 = max(a[1], b[1])
+    x1 = min(a[2], b[2])
+    y1 = min(a[3], b[3])
+    if x1 <= x0 or y1 <= y0:
+        return 0.0
+    return float((x1 - x0) * (y1 - y0))
+
+
+def check_collision(rep: Report, layout_reports: list, tolerance: float = 0.02):
+    """تصادم على الصناديق المرسومة فعلًا (textbbox الحقيقي)، مش على نموذج التخطيط."""
+    problems = []
+    for lr in layout_reports:
+        els = lr.get("elements") or []
+        for i in range(len(els)):
+            for j in range(i + 1, len(els)):
+                a, b = els[i], els[j]
+                if frozenset((a["role"], b["role"])) in NESTED_ROLES:
+                    continue
+                ov = _overlap(a["box"], b["box"])
+                if ov <= 0:
+                    continue
+                small = min((a["box"][2] - a["box"][0]) * (a["box"][3] - a["box"][1]),
+                            (b["box"][2] - b["box"][0]) * (b["box"][3] - b["box"][1]))
+                if small > 0 and ov / small > tolerance:
+                    problems.append(f"{lr['format']}/{lr['scene']}: "
+                                    f"{a['role']} × {b['role']} ({ov / small:.0%})")
+    rep.add("text.collision", not problems,
+            "صفر تصادم في كل المشاهد والمقاسات" if not problems
+            else "تصادم: " + "؛ ".join(problems[:6]))
+
+
+def analyze_video_frames(path, panels, fps: int = 30, step: float = 0.25,
+                         cell: int = 6, flat_std: float = 3.2, settle: float = 0.55):
+    """تحليل بكسلات الإطارات المفكوكة: أكبر منطقة فاضية جوه البلوكات.
+
+    panels: [(t0, t1, [(x0,y0,x1,y1), ...]), ...] بنِسَب الكادر (0..1).
+    أول `settle` ثانية من كل مشهد بتتخطّى لأنها أنيميشن دخول.
+    الصور مستثناة لأنها محتوى، والقياس على المساحة المصممة (بلوكات + خلفية).
+    """
+    import numpy as np
+    probe = ffprobe(path)
+    w = h = None
+    for st in probe.get("streams", []):
+        if st.get("codec_type") == "video":
+            w, h = int(st["width"]), int(st["height"])
+    if not w:
+        return {"ok": False, "reason": "مفيش فيديو", "frames": []}
+    sw, sh = 108, max(1, int(round(108 * h / w)))
+    cmd = ["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"scale={sw}:{sh}",
+           "-f", "rawvideo", "-pix_fmt", "gray", "-"]
+    raw = subprocess.run(cmd, capture_output=True).stdout
+    fsize = sw * sh
+    total = len(raw) // fsize
+    if not total:
+        return {"ok": False, "reason": "مفيش إطارات", "frames": []}
+    keep = max(1, int(round(step * fps)))
+    worst = {"t": 0.0, "frac": 0.0, "scene": None}
+    bad = []
+    for idx in range(0, total, keep):
+        fr = np.frombuffer(raw[idx * fsize:(idx + 1) * fsize], dtype=np.uint8).reshape(sh, sw)
+        t = idx / float(fps)
+        rects, sec = [], None
+        for (t0, t1, rr) in panels:
+            if t0 - 1e-6 <= t < t1:
+                sec = round(t0, 2)
+                if t - t0 >= settle:
+                    rects = rr
+                break
+        if not rects:
+            continue
+        gy, gx = max(1, sh // cell), max(1, sw // cell)
+        occ = np.zeros((gy, gx), dtype=bool)
+        for r in rects:
+            y0, y1 = int(r[1] * gy), max(int(r[1] * gy) + 1, int(r[3] * gy))
+            x0, x1 = int(r[0] * gx), max(int(r[0] * gx) + 1, int(r[2] * gx))
+            occ[y0:y1, x0:x1] = True
+        empty = np.zeros((gy, gx), dtype=bool)
+        for y in range(gy):
+            for x in range(gx):
+                if not occ[y, x]:
+                    continue
+                blk = fr[y * cell:(y + 1) * cell, x * cell:(x + 1) * cell]
+                empty[y, x] = float(blk.std()) < flat_std
+        largest = _largest_region(empty)
+        # الفراغ بيتقاس على الكادر كله (الصور مستثناة) مش على البلوك
+        frac = largest / float(gy * gx)
+        if frac > worst["frac"]:
+            worst = {"t": round(t, 2), "frac": round(frac, 3), "scene": sec}
+        if frac > 0.22:
+            bad.append({"t": round(t, 2), "frac": round(frac, 3)})
+    return {"ok": not bad, "worst": worst, "bad_frames": bad[:8],
+            "bad_count": len(bad), "sampled": len(range(0, total, keep))}
+
+
+def _largest_region(mask) -> int:
+    import numpy as np
+    seen = np.zeros_like(mask, dtype=bool)
+    best = 0
+    gy, gx = mask.shape
+    for y in range(gy):
+        for x in range(gx):
+            if not mask[y, x] or seen[y, x]:
+                continue
+            stack = [(y, x)]
+            seen[y, x] = True
+            n = 0
+            while stack:
+                cy, cx = stack.pop()
+                n += 1
+                for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    ny, nx = cy + dy, cx + dx
+                    if 0 <= ny < gy and 0 <= nx < gx and mask[ny, nx] and not seen[ny, nx]:
+                        seen[ny, nx] = True
+                        stack.append((ny, nx))
+            best = max(best, n)
+    return best
+
+
+def check_deadspace(rep: Report, analyses: dict):
+    if not analyses:
+        rep.add("frame.deadspace", False, "مفيش تحليل إطارات")
+        return
+    problems, worst_txt = [], []
+    for fid, a in analyses.items():
+        if not a.get("ok"):
+            w = a.get("worst") or {}
+            problems.append(f"{fid}: {a.get('reason') or ('فراغ في ' + str(a.get('bad_count')) + ' إطار، أسوأ ' + str(w.get('frac')) + ' عند ' + str(w.get('t')) + 'ث')}")
+            continue
+        w = a.get("worst") or {}
+        worst_txt.append(f"{fid}: أسوأ {w.get('frac')} عند {w.get('t')}ث")
+        if a.get("bad_count"):
+            problems.append(f"{fid}: {a['bad_count']} إطار فيه فراغ كبير "
+                            f"(أسوأ {w.get('frac')} عند {w.get('t')}ث)")
+    rep.add("frame.deadspace", not problems,
+            "؛ ".join(worst_txt) if not problems else "؛ ".join(problems))
 
 
 def _srgb(c):
@@ -159,6 +301,22 @@ def check_contrast(rep: Report, layout_reports: list, minimum: float = 4.5):
     rep.add("design.contrast", not bad,
             f"أقل تباين {worst}:1 (الحد {minimum}:1)" if not bad
             else "تباين ضعيف: " + "؛ ".join(bad))
+
+
+def check_balance(rep: Report, layout_reports: list):
+    """توازن التكوين: البلوك لازم ياخد مساحة معقولة من الكادر (مش كارت صغير ولا ياكله)."""
+    problems = []
+    for lr in layout_reports:
+        p = lr.get("panel")
+        if not p:
+            continue
+        share = ((p[3] - p[1]) * (p[2] - p[0])) / float(lr["w"] * lr["h"])
+        if share < 0.14:
+            problems.append(f"{lr['format']}/{lr['scene']}: البلوك {share:.0%} من الكادر")
+        if share > 0.62:
+            problems.append(f"{lr['format']}/{lr['scene']}: البلوك {share:.0%} من الكادر")
+    rep.add("layout.balance", not problems,
+            "نِسَب البلوكات متوازنة" if not problems else "؛ ".join(problems[:6]))
 
 
 def check_assets(rep: Report, assets):

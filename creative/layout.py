@@ -11,16 +11,18 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # أحجام الخطوط من specs المشروع (params/okardia.json + design-template.json)
 FORMATS = {
+    # المساحات الآمنة هنا للفيديو: أضيق من التصميمات الثابتة (672 سفلي = فراغ ميت
+    # في الستوري) وبتسيب مكان لـUI المنصة بس. التصميمات الثابتة ما اتغيرتش.
     "9x16": dict(w=1080, h=1920, label="ريلز/ستوري", aspect="9:16",
-                 safe=dict(top=269, bottom=672, side=65),
+                 safe=dict(top=180, bottom=320, side=64),
                  type=dict(kicker=40, heroWord=118, price=176, unit=50, cta=50, phone=74,
                            disc=32, detail=30, small=26)),
     "4x5": dict(w=1080, h=1350, label="فيد", aspect="4:5",
-                safe=dict(top=108, bottom=320, side=108),
+                safe=dict(top=100, bottom=260, side=100),
                 type=dict(kicker=36, heroWord=104, price=150, unit=46, cta=46, phone=66,
                           disc=30, detail=30, small=26)),
     "1x1": dict(w=1080, h=1080, label="مربع", aspect="1:1",
-                safe=dict(top=108, bottom=250, side=108),
+                safe=dict(top=100, bottom=210, side=100),
                 type=dict(kicker=34, heroWord=96, price=138, unit=42, cta=44, phone=60,
                           disc=28, detail=28, small=24)),
     "16x9": dict(w=1920, h=1080, label="أفقي", aspect="16:9",
