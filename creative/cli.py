@@ -81,7 +81,6 @@ def main(argv=None):
             facts = Facts.load(args.project)
         else:
             import tempfile
-            from . import demo as DEMO
             facts = Facts.load(DEMO.write_project(Path(tempfile.mkdtemp()) / "data"))
         ch = SCR.build_script(A.generate(facts)["angles"][args.angle], facts)
         print(json.dumps(VO.write_lines(ch, args.out), ensure_ascii=False, indent=2))
