@@ -24,6 +24,8 @@ def main(argv=None):
     r.add_argument("--no-static", action="store_true")
     r.add_argument("--no-video", action="store_true")
     r.add_argument("--vo", default=None, help="ملف VO جاهز (wav)")
+    r.add_argument("--vo-dir", default=None,
+                   help="مجلد مقاطع VO لكل مشهد (scene-1.wav …) — بيعيد توقيت المشاهد")
     r.add_argument("--fps", type=int, default=30)
     r.add_argument("--crf", type=int, default=19)
 
@@ -43,6 +45,8 @@ def main(argv=None):
     d.add_argument("--out", default="out/demo")
     d.add_argument("--formats", default="9x16,4x5,1x1")
     d.add_argument("--vo", default=None)
+    d.add_argument("--vo-dir", default=None)
+    d.add_argument("--fps", type=int, default=30)
     d.add_argument("--no-static", action="store_true")
     d.add_argument("--no-video", action="store_true")
 
@@ -51,7 +55,7 @@ def main(argv=None):
         fmts = tuple(x.strip() for x in args.formats.split(",") if x.strip())
         m = pipeline.run(args.project, args.out, formats=fmts, angle_index=args.angle,
                          make_static=not args.no_static, make_video=not args.no_video,
-                         vo=args.vo, fps=args.fps, crf=args.crf)
+                         vo=args.vo, fps=args.fps, crf=args.crf, vo_dir=args.vo_dir)
         print(json.dumps({k: m[k] for k in ("mode", "angle", "formats", "duration",
                                             "elapsed_seconds", "qc")},
                          ensure_ascii=False, indent=2))
@@ -72,7 +76,7 @@ def main(argv=None):
     if args.cmd == "demo":
         m = DEMO.run(args.out, formats=tuple(x.strip() for x in args.formats.split(",")),
                      vo=args.vo, make_static=not args.no_static,
-                     make_video=not args.no_video)
+                     make_video=not args.no_video, vo_dir=args.vo_dir, fps=args.fps)
         print(json.dumps({k: m[k] for k in ("mode", "angle", "formats", "duration",
                                             "elapsed_seconds", "qc")},
                          ensure_ascii=False, indent=2))

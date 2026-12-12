@@ -21,6 +21,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from . import fonts as FONTS
 from . import layout as LAY
 from . import textlayer as TL
 
@@ -141,6 +142,10 @@ class FrameRenderer:
         self.W, self.H = self.fmt["w"], self.fmt["h"]
         self.fps = fps
         self.st = stills.Stills(params)
+        # محرك التايبوغرافي بيدخل مسار الرسم هنا: نفس واجهة stills.Book بالظبط،
+        # بس بأدوار وأوزان متحقَّقة ومفيش fallback صامت.
+        self.typo = FONTS.Engine(params, fmt=params["_format"]["id"])
+        self.st.B = FONTS.Brush(self.typo)
         self.C = self.st.C
         self._photo_cache = {}
         self.src_size = self._probe_photo()

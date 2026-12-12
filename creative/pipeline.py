@@ -18,6 +18,7 @@ from . import qc as QC
 from . import script as SCR
 from . import storyboard as SB
 from . import video as VID
+from . import vo as VO
 from .facts import Facts
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -57,7 +58,7 @@ def _static(project_path: Path, out: Path, mode: str) -> dict:
 
 def run(project_path, out_dir="out/creative", formats=("9x16", "4x5", "1x1"),
         angle_index=0, make_static=True, make_video=True, vo=None, fps=30, crf=19,
-        render_stills=True) -> dict:
+        render_stills=True, vo_dir=None) -> dict:
     t0 = time.time()
     project_path = Path(project_path)
     project = json.loads(project_path.read_text(encoding="utf-8"))
@@ -92,6 +93,16 @@ def run(project_path, out_dir="out/creative", formats=("9x16", "4x5", "1x1"),
     chosen_angle = ang["angles"][angle_index]
     chosen = stories[angle_index]
 
+    # 2ب) صوت بشري حقيقي: المقاطع هي اللي بتحدد توقيت المشاهد
+    vo_scan, vo_retime = None, None
+    if vo_dir:
+        vo_scan = VO.scan(vo_dir)
+        vo_retime = VO.retime(chosen["scenes"], vo_scan)
+        chosen = dict(chosen, scenes=vo_retime["scenes"], total_duration=vo_retime["total"])
+        stories[angle_index] = chosen
+        _dump(out / "vo.json", {"scan": vo_scan, "retime": vo_retime})
+        (out / "vo.md").write_text(VO.report_md(vo_scan, vo_retime), encoding="utf-8")
+
     # 3) الأصول
     assets = AST.resolve(project)
     _dump(out / "assets.json", assets.as_dict())
@@ -107,7 +118,7 @@ def run(project_path, out_dir="out/creative", formats=("9x16", "4x5", "1x1"),
     video_results, layout_reports, res_rows = {}, [], []
     audio_info = None
     if make_video:
-        audio_info = AUD.build(chosen, out / "audio", vo_file=vo)
+        audio_info = AUD.build(chosen, out / "audio", vo_file=vo, vo_dir=vo_dir)
         for fid in formats:
             spec = LAY.format_spec(fid)
             params = LAY.format_params(project, facts, fid, shots, photo_dir)

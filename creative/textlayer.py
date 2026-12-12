@@ -58,35 +58,35 @@ def _stats_width(st, sc, k, maxw):
     cell = maxw / n
     tot = 0.0
     for item in sc["stats"]:
-        wv = st.B.w(str(item.get("value", "")), S["stat"], 900)
-        wl = st.B.w(str(item.get("label", "")), S["stat_label"], 400)
+        wv = st.B.w(str(item.get("value", "")), S["stat"], 900, "stat")
+        wl = st.B.w(str(item.get("label", "")), S["stat_label"], 400, "stat_label")
         tot += max(wv, wl)
     return tot, cell
 
 
 def fits(st, sc, k: float, maxw: float) -> bool:
     S = sizes(st, k)
-    if sc.get("kicker") and st.B.w(sc["kicker"], S["kicker"], 700) > maxw:
+    if sc.get("kicker") and st.B.w(sc["kicker"], S["kicker"], 700, "kicker") > maxw:
         return False
     for ln in (sc.get("headline") or "").split("\n"):
-        if ln and st.B.w(ln, S["headline"], 900) > maxw:
+        if ln and st.B.w(ln, S["headline"], 900, "headline") > maxw:
             return False
     if sc.get("price"):
-        if st.B.w(str(sc["price"].get("value", "")), S["price"], 900) > maxw:
+        if st.B.w(str(sc["price"].get("value", "")), S["price"], 900, "price") > maxw:
             return False
-        if sc["price"].get("unit") and st.B.w(sc["price"]["unit"], S["unit"], 700) > maxw:
+        if sc["price"].get("unit") and st.B.w(sc["price"]["unit"], S["unit"], 700, "unit") > maxw:
             return False
     if sc.get("stats"):
         tot, _ = _stats_width(st, sc, k, maxw)
         if tot > maxw:
             return False
-    if sc.get("detail") and st.B.w(sc["detail"], S["detail"], 400) > maxw:
+    if sc.get("detail") and st.B.w(sc["detail"], S["detail"], 400, "detail") > maxw:
         return False
     if sc.get("cta"):
         label = st.p["cta"].get("label") or ""
-        if st.B.w(label, S["cta"], 900) + S["cta"] * 1.6 > maxw:
+        if st.B.w(label, S["cta"], 900, "cta") + S["cta"] * 1.6 > maxw:
             return False
-        if st.p["cta"].get("phone") and st.B.w(st.p["cta"]["phone"], S["phone"], 700) > maxw:
+        if st.p["cta"].get("phone") and st.B.w(st.p["cta"]["phone"], S["phone"], 700, "phone") > maxw:
             return False
     return True
 
@@ -119,8 +119,8 @@ def draw(d, st, sc, area, align, theme, k, marks: dict) -> list:
         nonlocal y
         if not text:
             return
-        f = st.B.font(size, weight)
-        top, _ = st.B.lh(text, size, weight)
+        f = st.B.font(size, weight, role)
+        top, _ = st.B.lh(text, size, weight, role)
         base = y + top
         d.text((x_right, base), text, font=f, fill=color, anchor=anchor,
                direction="rtl", language="ar")
@@ -153,19 +153,19 @@ def draw(d, st, sc, area, align, theme, k, marks: dict) -> list:
             cx = (area[2] - cell * (i + 0.5)) if align == "right" else (area[0] + cell * (i + 0.5))
             vtxt, ltxt = str(item.get("value", "")), str(item.get("label", ""))
             vs, ls = S["stat"], S["stat_label"]
-            while vs > 12 and st.B.w(vtxt, vs, 900) > cell * 0.94:
+            while vs > 12 and st.B.w(vtxt, vs, 900, "stat") > cell * 0.94:
                 vs -= 1
-            while ls > 10 and st.B.w(ltxt, ls, 400) > cell * 0.94:
+            while ls > 10 and st.B.w(ltxt, ls, 400, "stat_label") > cell * 0.94:
                 ls -= 1
-            fv = st.B.font(vs, 900)
-            topv, _ = st.B.lh(vtxt, vs, 900)
+            fv = st.B.font(vs, 900, "stat")
+            topv, _ = st.B.lh(vtxt, vs, 900, "stat")
             d.text((cx, y + topv), vtxt, font=fv, fill=ink, anchor="ms",
                    direction="rtl", language="ar")
             rec(f"stat_{i}_value", d.textbbox((cx, y + topv), vtxt, font=fv, anchor="ms",
                                               direction="rtl", language="ar"))
             yl = y + S["stat"] * LH["stat"] + S["stat"] * 0.10
-            fl = st.B.font(ls, 400)
-            topl, _ = st.B.lh(ltxt, ls, 400)
+            fl = st.B.font(ls, 400, "stat_label")
+            topl, _ = st.B.lh(ltxt, ls, 400, "stat_label")
             d.text((cx, yl + topl), ltxt, font=fl, fill=sub, anchor="ms",
                    direction="rtl", language="ar")
             rec(f"stat_{i}_label", d.textbbox((cx, yl + topl), ltxt, font=fl, anchor="ms",
@@ -177,8 +177,8 @@ def draw(d, st, sc, area, align, theme, k, marks: dict) -> list:
     if sc.get("cta"):
         cta = st.p["cta"]
         label = cta.get("label") or ""
-        f = st.B.font(S["cta"], 900)
-        tw = st.B.w(label, S["cta"], 900)
+        f = st.B.font(S["cta"], 900, "cta")
+        tw = st.B.w(label, S["cta"], 900, "cta")
         px, py = S["cta"] * 0.55, S["cta"] * 0.32
         bh = S["cta"] * LH["cta"]
         bx1 = x_right if align == "right" else x_right + tw / 2 + px
@@ -186,7 +186,7 @@ def draw(d, st, sc, area, align, theme, k, marks: dict) -> list:
         d.rounded_rectangle([bx0, y, bx1, y + bh + 2 * py], radius=int(S["cta"] * 0.24),
                             fill=C["orange"])
         rec("cta_button", [bx0, y, bx1, y + bh + 2 * py])
-        top, _ = st.B.lh(label, S["cta"], 900)
+        top, _ = st.B.lh(label, S["cta"], 900, "cta")
         d.text(((bx0 + bx1) / 2, y + py + top), label, font=f, fill=C["green"], anchor="ms",
                direction="rtl", language="ar")
         rec("cta_label", d.textbbox(((bx0 + bx1) / 2, y + py + top), label, font=f, anchor="ms",
@@ -194,8 +194,8 @@ def draw(d, st, sc, area, align, theme, k, marks: dict) -> list:
         y += bh + 2 * py + S["cta"] * GAP["cta"]
         phone = cta.get("phone") or ""
         if phone:
-            fp = st.B.font(S["phone"], 700)
-            top, _ = st.B.lh(phone, S["phone"], 700)
+            fp = st.B.font(S["phone"], 700, "phone")
+            top, _ = st.B.lh(phone, S["phone"], 700, "phone")
             d.text((x_right, y + top), phone, font=fp, fill=ink, anchor=anchor,
                    direction="ltr", language="ar")
             rec("phone", d.textbbox((x_right, y + top), phone, font=fp, anchor=anchor,

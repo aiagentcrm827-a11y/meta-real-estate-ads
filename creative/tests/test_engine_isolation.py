@@ -32,7 +32,8 @@ class IsolationTest(unittest.TestCase):
         if not LOCK.exists():
             LOCK.write_text(json.dumps(current, indent=2, sort_keys=True), encoding="utf-8")
             self.skipTest("اتعمل قفل المحرك لأول مرة")
-        locked = json.loads(LOCK.read_text(encoding="utf-8"))
+        raw = json.loads(LOCK.read_text(encoding="utf-8"))
+        locked = {k: v for k, v in raw.items() if not k.startswith("_")}
         changed = [k for k in locked if current.get(k) != locked[k]]
         added = [k for k in current if k not in locked]
         self.assertEqual(changed, [], f"ملفات المحرك اتغيرت: {changed}")

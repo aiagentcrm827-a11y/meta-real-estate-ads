@@ -93,7 +93,10 @@ def format_params(project: dict, facts, fmt_id: str, shots: dict, photo_dir: Pat
         "palette": palette(project),
         "safe": dict(spec["safe"]),
         "brand": {"name": facts.get("brand_name") or facts.get("project_name"),
-                  "place": facts.get("location"), "disclaimer": disclaimer},
+                  "place": facts.get("location"), "disclaimer": disclaimer,
+                  # إعداد خطوط المشروع (display/body/numbers + أوزان) لازم يوصل
+                  # لمحرك التايبوغرافي، وإلا الخط المختار ما بيتطبقش على الرسم.
+                  "fonts": dict(brand.get("fonts") or {})},
         "cta": {"label": facts.get("cta_label") or "كلمنا واتساب", "phone": phone,
                 "sub": "واتساب"},
         "shots": shots,

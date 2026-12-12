@@ -229,14 +229,22 @@ def measure(path: Path) -> dict:
 
 
 def build(script: dict, out_dir: Path, vo_file: str | None = None,
-          music: bool = True, sfx: bool = True) -> dict:
+          music: bool = True, sfx: bool = True, vo_dir=None) -> dict:
     """يبني المسار الصوتي الكامل للفيديو ويرجّع تفاصيله."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     total = float(script["total_duration"])
     status, notes = "guide", []
 
-    if vo_file:
+    placement = []
+    if vo_dir:
+        from . import vo as VO
+        scan_rep = VO.scan(vo_dir)
+        vo, placement = VO.place(scan_rep, script["scenes"], total)
+        status = "real-stems"
+        notes.append(f"VO بشري: {scan_rep['count']} مقطع من {scan_rep['dir']} "
+                     f"({scan_rep['total']}s كلام) مرصوفة على بدايات المشاهد")
+    elif vo_file:
         vo = _read_wav(Path(vo_file))
         status = "real"
         notes.append(f"VO من ملف: {vo_file}")
@@ -265,6 +273,7 @@ def build(script: dict, out_dir: Path, vo_file: str | None = None,
     _write_wav(out_dir / "music-bed.wav", mus * 0.5)
     _write_wav(out_dir / "vo-track.wav", vo)
     return {"path": str(final), "duration": total, "vo_status": status,
+            "vo_placement": placement,
             "notes": notes, "measured": measured,
             "music": str(out_dir / "music-bed.wav"),
             "vo": str(out_dir / "vo-track.wav"),
