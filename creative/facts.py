@@ -61,6 +61,62 @@ def localize_numbers(text: str, system: str = "arabic_indic") -> str:
     return out
 
 
+# ---------- نطق الأرقام بالعامية (الـVO ممنوع فيه أرقام مكتوبة) ----------
+_ONES = ["صفر", "واحد", "اتنين", "تلاتة", "أربعة", "خمسة", "ستة", "سبعة", "تمانية",
+         "تسعة", "عشرة", "حداشر", "اتناشر", "تلاتاشر", "أربعتاشر", "خمستاشر", "ستاشر",
+         "سبعتاشر", "تمانتاشر", "تسعتاشر"]
+_TENS = {20: "عشرين", 30: "تلاتين", 40: "أربعين", 50: "خمسين", 60: "ستين",
+         70: "سبعين", 80: "تمانين", 90: "تسعين"}
+_HUND = {100: "مية", 200: "ميتين", 300: "تلتمية", 400: "ربعمية", 500: "خمسمية",
+         600: "ستمية", 700: "سبعمية", 800: "تمنمية", 900: "تسعمية"}
+
+
+def _below_1000(n: int) -> str:
+    parts = []
+    h, rest = divmod(n, 100)
+    if h:
+        parts.append(_HUND[h * 100])
+    if rest:
+        if rest < 20:
+            parts.append(_ONES[rest])
+        else:
+            t, o = divmod(rest, 10)
+            if o:
+                parts.append(_ONES[o] + " و" + _TENS[t * 10])
+            else:
+                parts.append(_TENS[t * 10])
+    return " و".join(parts)
+
+
+def spoken_number(value) -> str:
+    """نطق مصري عامي لرقم. بيرجع نص من غير أي أرقام."""
+    n = int(round(float(value)))
+    if n < 0:
+        return "سالب " + spoken_number(-n)
+    if n < 1000:
+        return _below_1000(n)
+    millions, rest = divmod(n, 1_000_000)
+    thousands, rest2 = divmod(rest, 1000)
+    out = []
+    if millions:
+        if millions == 1:
+            out.append("مليون")
+        elif millions == 2:
+            out.append("مليونين")
+        else:
+            out.append(_below_1000(millions) + " ملايين")
+    if thousands:
+        if thousands == 1:
+            out.append("ألف")
+        elif thousands == 2:
+            out.append("ألفين")
+        else:
+            out.append(_below_1000(thousands) + " آلاف")
+    if rest2:
+        out.append(_below_1000(rest2))
+    return " و".join(out)
+
+
 LABEL_WORDS = ("تسليم", "قسط", "مقدم", "سعر", "مساحة")
 
 
@@ -247,9 +303,48 @@ class Facts:
         self._add("audience_desire", "الرغبة", aud.get("desire"),
                   str(aud.get("desire") or "").strip())
 
+        # صيغ منطوقة للـVO (مفيش أرقام مكتوبة في الصوت)
+        self._add_spoken()
+
         if not confirmed_numbers:
             self.warnings.append(
                 "أرقام المشروع مش مؤكدة من المطور — ممنوع الإنتاج النهائي، المعاينة فقط")
+
+    def _add_spoken(self):
+        def num(key):
+            it = self.items.get(key)
+            if not it or not it.available:
+                return ""
+            raw = str(it.raw)
+            nums = numbers_in(raw)
+            if not nums:
+                return ""
+            try:
+                value = float(nums[0].replace(",", ""))
+            except ValueError:
+                return ""
+            if "مليون" in raw:
+                value *= 1_000_000
+            elif "ألف" in raw:
+                value *= 1_000
+            return spoken_number(value)
+
+        down = self.items.get("down_payment")
+        if down and down.available:
+            m = re.search(r"([0-9]+(?:\.[0-9]+)?)", to_latin_digits(str(down.raw)))
+            if m:
+                self.items["down_payment_spoken"] = Fact(
+                    "down_payment_spoken", "المقدم منطوق",
+                    f"{spoken_number(float(m.group(1)))} في المية",
+                    f"{spoken_number(float(m.group(1)))} في المية",
+                    numeric=False, confirmed=down.confirmed, source=down.source)
+        for key, label in (("installment", "القسط منطوق"), ("delivery", "التسليم منطوق"),
+                           ("area_max", "المساحة منطوقة"), ("price", "السعر منطوق")):
+            spoken = num(key)
+            if spoken:
+                self.items[key + "_spoken"] = Fact(key + "_spoken", label, spoken, spoken,
+                                                   numeric=False, confirmed=True,
+                                                   source="spoken:" + key)
 
     # ---------- واجهة ----------
     def has(self, *keys) -> bool:

@@ -75,12 +75,16 @@ creative/
 - تطبيع EBU R128 عبر `loudnorm` إلى ‎-14 LUFS و‎-1.5 dBTP.
 - الـVO: ملف جاهز (`--vo`) أو مسار إرشادي محلي أو TTS خارجي عبر متغيّرات البيئة.
   **المسار الإرشادي مش صوت بشري**، وبيتسجّل كده في `qc.audio.present`.
+- نص الـVO ممنوع فيه أرقام مكتوبة: `spoken_number` بينطقها بالعامية المصرية
+  («عشرة في المية»، «تمانية آلاف»، «ألفين وسبعة وعشرين»)، وفيه اختبار بيمنع الرجوع.
 
 ## 6. بوابة الـQC
 
-13 فحص، 12 منهم إلزامي: `numbers.source` · `claims.banned` · `layout.safe` ·
-`design.contrast` (≥4.5:1) · `assets.present` · `video.streams` · `video.spec` ·
-`video.decode` · `video.motion` · `audio.present` · `audio.levels` · `formats.complete`.
+16 فحص، 15 منهم إلزامي: `numbers.source` · `claims.banned` · `layout.safe` ·
+`design.contrast` (≥4.5:1) · `text.collision` · `frame.deadspace` · `layout.balance` ·
+`assets.present` · `video.streams` · `video.spec` · `video.decode` · `video.motion` ·
+`audio.present` · `audio.levels` · `formats.complete`.
+فحوص الفيديو بتتشغّل على كل مقاس، وفحص الفراغ بيفك ترميز الفيديو كله.
 `data.confirmed` بيفرّق بين «سليم تقنيًا» و«جاهز للنشر».
 
 ## 7. المطلوب من برّه (متطلبات خارجية لم تُوفَّر)

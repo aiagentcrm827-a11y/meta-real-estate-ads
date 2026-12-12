@@ -21,7 +21,9 @@ def _tpl(text: str, facts: Facts) -> str:
     """تعبئة قالب من الحقائق فقط؛ أي مفتاح ناقص = القالب كله غير صالح."""
     out = text
     for key in ("area", "area_hero", "location", "down_payment", "price", "installment",
-                "delivery", "units", "project_name", "developer"):
+                "delivery", "units", "project_name", "developer",
+                "down_payment_spoken", "installment_spoken", "delivery_spoken",
+                "area_max_spoken", "price_spoken"):
         token = "{" + key + "}"
         if token in out:
             val = facts.get(key)
@@ -147,7 +149,7 @@ ARCHETYPES = [
 ]
 
 VO = {
-    "hook_price": "لو بتدور على شقة، خد بالك من الرقم ده.",
+    "hook_price": "بتدور على شقة؟ خد بالك من الرقم ده.",
     "hook_space": "المساحة اللي محتاجها فعلًا.",
     "hook_place": "المكان بيغيّر كل حاجة.",
     "hook_installment": "قسطك الشهري من الأول، من غير مفاجآت.",
@@ -157,17 +159,17 @@ VO = {
     "hook_developer": "المطور اللي ورا المشروع.",
     "hook_offplan": "المشروع لسه في مرحلة الإنشاء.",
     "hook_ready": "المشروع جاهز للاستلام.",
-    "value_down": "المقدم {down_payment}، والباقي تقسيط.",
-    "value_area": "مساحة {area}، تتوزع صح.",
-    "value_price": "سعر يبدأ من {price}.",
-    "value_installment": "القسط {installment}.",
-    "value_delivery": "التسليم {delivery}.",
+    "value_down": "المقدم {down_payment_spoken}، والباقي تقسيط.",
+    "value_area": "مساحة {area_max_spoken} متر، تتوزع صح.",
+    "value_price": "سعر يبدأ من {price_spoken}.",
+    "value_installment": "القسط {installment_spoken} في الشهر.",
+    "value_delivery": "التسليم {delivery_spoken}.",
     "value_place": "في {location}.",
-    "proof_installment": "والتقسيط {installment}.",
-    "proof_area": "بمساحة {area}.",
+    "proof_installment": "القسط {installment_spoken} في الشهر.",
+    "proof_area": "بمساحة {area_max_spoken} متر.",
     "proof_place": "في {location}.",
-    "place": "كل التفاصيل على واتساب.",
-    "cta": "كلمنا واتساب وابعتلك التفاصيل.",
+    "place": "والمكان في {location}.",
+    "cta": "كلمنا واتساب، وابعتلك كل التفاصيل.",
 }
 
 

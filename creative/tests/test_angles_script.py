@@ -105,3 +105,25 @@ class ScriptTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VoiceOverTest(unittest.TestCase):
+    """الـVO لازم يطلع كلام منطوق: مفيش أرقام مكتوبة، ومفيش ادعاءات."""
+
+    def test_vo_has_no_digits(self):
+        from creative.facts import AR_DIGITS
+        f = _facts()
+        for angle in A.generate(f)["angles"]:
+            sc = S.build_script(angle, f)
+            for line in sc["vo_lines"]:
+                for ch in line["text"]:
+                    self.assertNotIn(ch, "0123456789" + AR_DIGITS,
+                                     f"{angle['id']}/{line['scene']}: رقم في الـVO")
+
+    def test_spoken_numbers(self):
+        from creative.facts import spoken_number
+        self.assertEqual(spoken_number(10), "عشرة")
+        self.assertEqual(spoken_number(8000), "تمانية آلاف")
+        self.assertEqual(spoken_number(2027), "ألفين وسبعة وعشرين")
+        self.assertEqual(spoken_number(2400000), "مليونين وربعمية آلاف")
+        self.assertEqual(spoken_number(27), "سبعة وعشرين")

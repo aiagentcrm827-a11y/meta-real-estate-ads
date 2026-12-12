@@ -92,8 +92,10 @@ def build_script(angle: dict, facts: Facts, with_stats: bool = True) -> dict:
             sc["sfx"] = ["whoosh"]
         elif kind == "value":
             block = _price_block(facts, hero)
+            # لو فيه بلوك رقم كبير، العنوان بيتشال عشان ما يتكررش نفس الكلام
+            head = None if block else _short(angle["headline"], 4)
             sc.update(comp="hero-card", kicker=angle.get("name", ""),
-                      headline=_short(angle["headline"], 4), price=block,
+                      headline=head, price=block,
                       shot="facade", motion="pull", text_anim="scale",
                       vo=A.vo_line(beat, facts))
             sc["sfx"] = ["impact"]
@@ -108,7 +110,7 @@ def build_script(angle: dict, facts: Facts, with_stats: bool = True) -> dict:
         elif kind == "stats":
             sc.update(comp="stat-row", kicker=project, stats=_stats(facts),
                       shot="facade", motion="pan-r", text_anim="stagger",
-                      vo="أرقام المشروع في سطر واحد.")
+                      vo="الأرقام كلها قدامك.")
             sc["sfx"] = ["click"]
         elif kind == "place":
             sc.update(comp="inset-frame", kicker="الموقع", headline=location,
