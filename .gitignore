@@ -6,6 +6,9 @@ out-*/
 # الخطوط مش بتترفع: بتتحمّل من Google Fonts (OFL) عبر fetch_fonts.sh
 engine/assets/fonts/*.ttf
 engine/assets/fonts/*.otf
+# مكتبة خطوط الدِسبلاي: الملفات بتتحمّل بسكريبت، نصوص الرخصة (OFL-*.txt) هي اللي بتترفع
+engine/assets/fonts/display/*.ttf
+engine/assets/fonts/display/*.otf
 # الـplaceholders بتتولّد بالكود (زي الخطوط) مش بتترفع
 engine/assets/placeholders/*.png
 engine/assets/placeholders/*.jpg
