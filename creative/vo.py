@@ -14,6 +14,7 @@
 """
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -125,3 +126,27 @@ def report_md(scan_rep: dict, rt: dict) -> str:
         alts = ", ".join(f"scene-{a['scene']}{a['take']} ({a['dur']}s)" for a in scan_rep["alternates"])
         lines.append(f"مقاطع بديلة مش مستخدمة: {alts}.")
     return "\n".join(lines) + "\n"
+
+
+def lines_for_script(script: dict) -> list:
+    """سطور VO لكل مشهد من السكربت، بالترتيب اللي محرك المونتاج بيتوقعه."""
+    out = []
+    for i, sc in enumerate(script["scenes"], start=1):
+        out.append({"scene": i, "text": str(sc.get("vo") or "").strip(),
+                    "planned": round(float(sc["dur"]), 3)})
+    return out
+
+
+def write_lines(script: dict, out_dir) -> dict:
+    """بيكتب سطر لكل مشهد كملف نصي — عشان يتولّد منه مقطع بنفس النص بالظبط."""
+    d = Path(out_dir)
+    d.mkdir(parents=True, exist_ok=True)
+    rows = lines_for_script(script)
+    for r in rows:
+        (d / f"scene-{r['scene']}.txt").write_text(r["text"] + "\n", encoding="utf-8")
+    plan = {"scenes": rows, "total_planned": round(sum(r["planned"] for r in rows), 3),
+            "naming": "scene-<رقم>.wav في مجلد واحد، ثم --vo-dir على المجلد ده",
+            "match_guaranteed": "النص المسموع هو نفسه نص السكربت، فالمطابقة مضمونة بالبناء"}
+    (d / "vo-plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=2),
+                                    encoding="utf-8")
+    return plan

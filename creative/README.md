@@ -146,3 +146,17 @@ python3 -m creative demo --out out/demo-vo --formats 9x16 --fps 24 --vo-dir /dow
 - المقاطع بتترصّ على بدايات المشاهد، والموسيقى بتوطى تحت الكلام (ducking)، والمخرج
   بيتقاس LUFS.
 - عدد المقاطع لازم يطابق عدد المشاهد، وإلا بيوقف بخطأ (مش بيخمّن).
+
+### توليد مقاطع VO من سكربت العينة
+
+```bash
+python3 -m creative vo-lines --out out/vo-lines     # سطر لكل مشهد: scene-1.txt …
+```
+
+الملفات دي هي النص اللي بيتولّد منه الصوت بالظبط، فالمطابقة بين المسموع والمكتوب
+على الشاشة مضمونة بالبناء مش بالمراجعة. بعد ما المقاطع تتولد بأسماء
+`scene-1.wav … scene-N.wav`:
+
+```bash
+python3 -m creative demo --out out/demo-vo --formats 9x16,4x5,1x1,16x9 --vo-dir out/vo-lines
+```

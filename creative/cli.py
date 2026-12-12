@@ -9,6 +9,7 @@ from pathlib import Path
 from . import angles as A
 from . import demo as DEMO
 from . import pipeline
+from . import script as SCR
 from .facts import Facts
 
 
@@ -41,6 +42,11 @@ def main(argv=None):
     m.add_argument("--vo", default=None,
                    help="ملف WAV فيه الصوت (من غيره: المسار الإرشادي)")
 
+    v = sub.add_parser("vo-lines", help="سطور VO لكل مشهد (نص جاهز للتسجيل)")
+    v.add_argument("--project", default=None, help="مشروع؛ من غيره بيانات العينة")
+    v.add_argument("--angle", type=int, default=0)
+    v.add_argument("--out", default="out/vo-lines")
+
     d = sub.add_parser("demo", help="عينة كاملة من بيانات تجريبية")
     d.add_argument("--out", default="out/demo")
     d.add_argument("--formats", default="9x16,4x5,1x1")
@@ -68,6 +74,17 @@ def main(argv=None):
     if args.cmd == "facts":
         facts = Facts.load(args.project)
         print(facts.report_md())
+        return 0
+    if args.cmd == "vo-lines":
+        from . import vo as VO
+        if args.project:
+            facts = Facts.load(args.project)
+        else:
+            import tempfile
+            from . import demo as DEMO
+            facts = Facts.load(DEMO.write_project(Path(tempfile.mkdtemp()) / "data"))
+        ch = SCR.build_script(A.generate(facts)["angles"][args.angle], facts)
+        print(json.dumps(VO.write_lines(ch, args.out), ensure_ascii=False, indent=2))
         return 0
     if args.cmd == "mux":
         out = pipeline.remux(args.run, args.vo)
