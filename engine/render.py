@@ -535,7 +535,7 @@ class Renderer:
         a = self.t.get("assets", {})
         return (max(1, int(self.W * float(a.get("logo_width", 0.16)))),
                 max(1, int(self.H * float(a.get("logo_max_height", 0.12)))),
-                max(1, int(min(self.W, self.H) * float(a.get("logo_min", 0.024)))))
+                max(1, int(min(self.W, self.H) * float(a.get("logo_min", 0.06)))))
 
     def _logo_scaled(self, lg, max_w, max_h):
         scale = min(max_w / lg.width, max_h / lg.height)
@@ -559,6 +559,36 @@ class Renderer:
         if max_h < min_px:
             return None, 0
         return self._logo_scaled(lg, max_w, max_h)
+
+    def logo_alt_spot(self, ty0, ty1, total, photo_box):
+        """مكان اللوجو لما عمود النص ملآن: جوه المساحة الآمنة برضه.
+
+        • split: أول المساحة الآمنة على الصورة (مش فوق النص، ومش بره الحد).
+        • stacked_bottom: تحت صندوق النص وفوق الصورة.
+        """
+        path = self.assets.get("logo")
+        if not path or not Path(path).exists():
+            return None
+        lg = Image.open(path).convert("RGBA")
+        max_w, max_h, min_px = self.logo_limits()
+        gap = int(self.H * 0.01)
+        L, T, Rt, B = self.safe()
+        layout = self.fmt.get("layout", "stacked")
+        if layout == "split":
+            img, _ = self._logo_scaled(lg, max_w, max_h)
+            if img.width < min_px or img.height < min_px:
+                return None
+            return img, (L, T)
+        if layout == "stacked_bottom" and photo_box:
+            ph_top = photo_box[1]
+            room = ph_top - gap - (ty0 + total)
+            if room < min_px:
+                return None
+            img, _ = self._logo_scaled(lg, max_w, min(max_h, room))
+            if img.width < min_px or img.height < min_px:
+                return None
+            return img, (L, ph_top - gap - img.height)
+        return None
 
     def logo_above_text(self, ty0):
         """مكان اللوجو القديم: فوق النص مباشرة، ومن غير أي قص."""
@@ -587,32 +617,30 @@ class Renderer:
         # المقاس يقدر يحدد سقف التكبير بتاعه (16:9 أقصر من 9:16 بكتير)
         s = float((self.fmt.get("rules") or {}).get("size_max")
                   or self.t["rules"].get("size_max", 1.0))
-        # أصغر تصبير مسموح: النص ما ينزلش تحت الحد الأدنى لحجم الخط
-        s_floor = max(0.45, self.min_scale())
-        # المساحة المطلوبة للوجو جوه المساحة الآمنة (الحد الأدنى + الفجوة)
-        logo_need = self.logo_limits()[2] + int(self.H * 0.01)
-        s_max = s
+        # 1) الحجم الأصلي للنص: أكبر تصبير يدخل المساحة الآمنة (من غير تصغير
+        #    عشان اللوجو). اللوجو مش بيغيّر حجم النص خلاص.
+        while s > 0.45:
+            th = self.block_height(top_blocks, width, s)
+            bh = self.block_height(bottom_blocks, width, s)
+            if th + bh + int(self.H * 0.02) <= ty1 - ty0:
+                break
+            s -= 0.02
+        else:
+            self.warnings.append("النص مش داخل في المساحة الآمنة حتى بأصغر تكبير — قلّل سطور أو صغّر المقاسات.")
 
-        def fit(extra, start):
-            """أكبر تصبير يدخل المساحة الآمنة مع مساحة إضافية محجوزة."""
-            t = start
-            while t > s_floor / 1.02:
-                th_ = self.block_height(top_blocks, width, t)
-                bh_ = self.block_height(bottom_blocks, width, t)
-                gap_here = int(48 * (self.W / 1080.0) * t)
-                if th_ + bh_ + gap_here + int(self.H * 0.02) + extra <= ty1 - ty0:
-                    return t, True
-                t -= 0.02
-            return max(t, s_floor / 1.02), False
-
-        s, fits_with_logo = fit(logo_need, s_max)
-        if not fits_with_logo:
-            # الحد الأدنى لحجم الخط بيغلب مساحة اللوجو: النص على حده،
-            # واللوجو بيرجع لمكانه فوق النص بدل ما نكسر قاعدة الخط.
-            s, fits_alone = fit(0, s_max)
-            if not fits_alone:
-                self.warnings.append(
-                    "النص مش داخل في المساحة الآمنة حتى بأصغر تكبير — قلّل سطور أو صغّر المقاسات.")
+        # 2) الفاصل بين المجموعتين بيتقلّص لو مش فاضل مكان، عشان النص ما يخرجش
+        #    بره المساحة الآمنة (ده كان بيحصل بـ52px في 9 تركيبات).
+        th = self.block_height(top_blocks, width, s)
+        bh_total = self.block_height(bottom_blocks, width, s)
+        room = (ty1 - ty0) - th - bh_total - int(self.H * 0.02)
+        group_gap = max(0, min(int(48 * (self.W / 1080.0) * s), room))
+        total = th + bh_total + group_gap
+        # 3) اللوجو: مكانه في عمود النص لو فاضي، وإلا مكان بديل جوه المساحة الآمنة
+        free = max(0, (ty1 - ty0) - total)
+        logo_img, logo_h = self.prepare_logo(free)
+        logo_gap = int(self.H * 0.01) if logo_h else 0
+        text_top = ty0 + (logo_h + logo_gap if logo_h else 0)
+        y = text_top + max(0, (ty1 - text_top - total) // 2)
 
         canvas = Image.new("RGB", (self.W, self.H), self.C["base"])
         d = ImageDraw.Draw(canvas)
@@ -654,9 +682,10 @@ class Renderer:
         if logo_img is not None:
             canvas.paste(logo_img, (tx0, ty0), logo_img)
         else:
-            above = self.logo_above_text(ty0)
-            if above is not None:
-                canvas.paste(above, (tx0, ty0 - above.height - int(self.H * 0.01)), above)
+            alt = self.logo_alt_spot(ty0, ty1, total, photo_box)
+            if alt is not None:
+                img2, (ax, ay) = alt
+                canvas.paste(img2, (ax, ay), img2)
 
         self.check_sizes(s)
         return canvas

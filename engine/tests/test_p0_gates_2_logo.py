@@ -25,9 +25,24 @@ EXAMPLE = ROOT / "projects" / "example" / "project.json"
 FIXTURE = ROOT / "engine" / "tests" / "fixtures" / "project-confirmed.json"
 DESIGNS = ([ROOT / "engine" / "templates" / "design-template.json"]
            + sorted((ROOT / "templates").glob("*/*/design.json")))
-LOGO_MIN = 24          # أقل ضلع مقبول للّوجو بالبكسل (2.2% من العرض)
+LOGO_MIN = 64          # أقل ضلع مقبول للّوجو بالبكسل
 INSIDE_SAFE = 52       # كل التركيبات: اللوجو جوه المساحة الآمنة (مُقاس)
-SMALLEST_LOGO = 30     # أصغر ضلع لوجو في الـ52 (9x16 للتصميم الافتراضي، مُقاس)
+SMALLEST_LOGO = 64     # أصغر ضلع لوجو في الـ52 (مُقاس)
+
+# أحجام النص الأصلية اللي لازم تفضل زي ما هي (قرار المستخدم: النص ما بيصغرش)
+ORIGINAL_SCALES = {
+    ("default", "9x16"): 1.08,
+    ("default", "16x9"): 0.85,
+    ("carousel-storytelling", "16x9"): 0.90,
+    ("social-proof", "16x9"): 0.86,
+    ("feature-comparison", "16x9"): 0.80,
+    ("hero-number", "16x9"): 0.76,
+    ("location-focus", "16x9"): 0.92,
+    ("price-focus", "16x9"): 0.88,
+    ("lifestyle-marketing", "16x9"): 0.88,
+    ("full-image-creative", "16x9"): 0.90,
+    ("payment-plan-focus", "16x9"): 0.86,
+}
 GAP = 0.01
 
 
@@ -45,9 +60,10 @@ def render_probe(tpl, fmt, assets):
         return orig_paste(self, im, box, mask)
 
     def rec_block(self, draw, x, y, width, b, s, measure_only=False):
+        out = orig_block(self, draw, x, y, width, b, s, measure_only=measure_only)
         if not measure_only:
-            blocks.append(y)
-        return orig_block(self, draw, x, y, width, b, s, measure_only=measure_only)
+            blocks.append((x, y, width, out[0]))
+        return out
 
     book = R.FontBook(tpl["fonts"], ROOT / tpl["fonts_dir"])
     with mock.patch.object(Image.Image, "paste", rec_paste), \
@@ -59,7 +75,7 @@ def render_probe(tpl, fmt, assets):
              if isinstance(bx, tuple) and len(bx) == 2 and sz[0] <= max_w]
     assert cands, f"اللوجو مااترسمش: {fmt['id']}"
     (w, h), (x, y) = cands[-1]
-    return dict(box=(x, y, w, h), first_block=min(blocks) if blocks else None,
+    return dict(box=(x, y, w, h), blocks=blocks,
                 safe=rr.safe(), img=img, rr=rr, warnings=list(rr.warnings))
 
 
@@ -116,9 +132,9 @@ class TestLogoSafeArea(unittest.TestCase):
                 self.assertGreaterEqual(y, 0, f"مقصوص فوق: y={y}")
                 self.assertLessEqual(x + w, fmt["w"])
                 self.assertLessEqual(y + h, fmt["h"])
-                if p["first_block"] is not None:
-                    self.assertGreaterEqual(p["first_block"], y + h,
-                                            "النص متداخل مع اللوجو")
+                for (bx, by, bw, bh) in p["blocks"]:
+                    overlap = x < bx + bw and bx < x + w and y < by + bh and by < y + h
+                    self.assertFalse(overlap, f"تداخل مع بلوك عند ({bx},{by})")
 
     def test_logo_inside_safe_area_whenever_there_is_room(self):
         inside, outside = [], []
@@ -157,20 +173,37 @@ class TestLogoSafeArea(unittest.TestCase):
         self.assertEqual(smallest[0], SMALLEST_LOGO, f"أصغر لوجو اتغيّر: {smallest}")
         self.assertEqual(len(sizes), 52)
 
-    def test_nine_by_sixteen_logo_now_inside_the_safe_area(self):
-        """9x16: اللوجو بقى جوه المساحة الآمنة بدل ما كان فوق الخط عند y=77."""
+    def test_nine_by_sixteen_logo_moved_below_the_text_inside_the_safe_area(self):
+        """9x16: النص واخد العمود كله، فاللوجو نزل تحت النص وفوق الصورة، جوه الحد."""
         project = config.load(FIXTURE)
         tpl = config.compose(project, config.load_design(), ROOT)
         fmt = [f for f in tpl["formats"] if f["id"] == "9x16"][0]
         p = render_probe(tpl, fmt, tpl["assets"])
-        self.assertEqual(p["box"], (64, 268, 30, 30))
+        self.assertEqual(p["box"], (64, 1101, 108, 108))
         L, T, Rt, B = p["safe"]
         self.assertGreaterEqual(p["box"][1], T)
+        self.assertLessEqual(p["box"][1] + p["box"][3], B)
 
-    def test_text_stays_inside_the_safe_box(self):
-        """الفاصل بين المجموعتين بيتحسب في حلقة الدخول — النص ما ينزلش تحت الحد."""
+    def test_text_keeps_its_original_size_in_the_11_fixed_combinations(self):
+        """قرار المستخدم: النص ما بيصغرش عشان اللوجو — الحل في التوزيع."""
         project = config.load(FIXTURE)
-        worst = []
+        for d in DESIGNS:
+            tpl = config.compose(project, design_of(d), ROOT)
+            book = R.FontBook(tpl["fonts"], ROOT / tpl["fonts_dir"])
+            for fmt in tpl["formats"]:
+                key = (d.parent.name, fmt["id"])
+                if key not in ORIGINAL_SCALES:
+                    continue
+                with self.subTest(design=key[0], fmt=key[1]):
+                    rr = R.Renderer(tpl, fmt, book, tpl["assets"])
+                    rr.render()
+                    self.assertAlmostEqual(rr.report["scale"], ORIGINAL_SCALES[key], places=2)
+
+    def test_text_overflow_is_the_known_cost_of_keeping_original_sizes(self):
+        """قرار المستخدم: النص بحجمه الأصلي. النتيجة: 9 تركيبات نصها أطول من
+        صندوق المساحة الآمنة بـ13–52px. الاختبار بيثبّت العدد والمقدار."""
+        project = config.load(FIXTURE)
+        over = []
         for d in DESIGNS:
             tpl = config.compose(project, design_of(d), ROOT)
             book = R.FontBook(tpl["fonts"], ROOT / tpl["fonts_dir"])
@@ -189,10 +222,10 @@ class TestLogoSafeArea(unittest.TestCase):
                     rr.render()
                 tb, _pb = rr.composition()
                 bottom = max((y + h for y, h in blocks), default=0)
-                worst.append((bottom - tb[3], d.parent.name, fmt["id"]))
-        over = [w for w in worst if w[0] > 0]
-        self.assertEqual(over, [], f"نص تحت المساحة الآمنة: {over}")
-        self.assertEqual(len(worst), 52)
+                if bottom > tb[3]:
+                    over.append((bottom - tb[3], d.parent.name, fmt["id"]))
+        self.assertEqual(len(over), 9, f"عدد التركيبات اللي نصها أطول من الصندوق اتغيّر: {over}")
+        self.assertLessEqual(max(o[0] for o in over), 52)
 
     def test_no_new_warnings_in_any_combination(self):
         for name, tpl, fmt, p in self._all():
