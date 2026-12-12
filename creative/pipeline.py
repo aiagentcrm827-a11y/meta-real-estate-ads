@@ -58,7 +58,7 @@ def _static(project_path: Path, out: Path, mode: str) -> dict:
 
 def run(project_path, out_dir="out/creative", formats=("9x16", "4x5", "1x1"),
         angle_index=0, make_static=True, make_video=True, vo=None, fps=30, crf=19,
-        render_stills=True, vo_dir=None) -> dict:
+        render_stills=True, vo_dir=None, do_qc=True) -> dict:
     t0 = time.time()
     project_path = Path(project_path)
     project = json.loads(project_path.read_text(encoding="utf-8"))
@@ -148,7 +148,11 @@ def run(project_path, out_dir="out/creative", formats=("9x16", "4x5", "1x1"),
                     "h": renderer.H, "safe": spec["safe"], "ink": _hex(pr["ink"]),
                     "fill": _hex(pr["fill"]), "ink_box": list(pr["ink_box"] or []),
                     "elements": pr["elements"], "panel": list(p_),
+                    "overflow": pr["marks"].get("__overflow__") or [],
                 })
+            _dump(out / "layout" / f"{fid}.json",
+                  [dict(lr, windows=windows) for lr in layout_reports
+                   if lr["format"] == fid])
             target = out / "video" / f"{project['project'].get('slug', 'project')}-{fid}.mp4"
             video_results[fid] = renderer.render(target, audio=audio_info["path"],
                                                  crf=crf)
@@ -164,13 +168,24 @@ def run(project_path, out_dir="out/creative", formats=("9x16", "4x5", "1x1"),
             _dump(out / "video" / f"{fid}.json", video_results[fid])
 
     # 6) QC
+    if not do_qc:
+        _dump(out / "manifest.json", {"mode": mode, "formats": list(video_results),
+                                      "qc": "skipped"})
+        return {"mode": mode, "angle": chosen_angle["id"], "formats": list(video_results),
+                "duration": chosen.get("total_duration"),
+                "elapsed_seconds": round(time.time() - t0, 1),
+                "qc": {"technical_pass": None, "skipped": True}}
     rep = QC.Report()
     QC.check_copy(rep, facts, chosen_angle, chosen)
     if layout_reports:
         QC.check_layout(rep, layout_reports)
+        QC.check_marks_inside(rep, layout_reports)
         QC.check_contrast(rep, layout_reports)
         QC.check_collision(rep, layout_reports)
         QC.check_balance(rep, layout_reports)
+        QC.check_field_parity(rep, layout_reports)
+        QC.check_palette_parity(rep, LAY.palette(project),
+                                out / "static" if make_static else None)
     QC.check_assets(rep, assets)
     if make_video:
         font_rel = LAY.font_file(project)

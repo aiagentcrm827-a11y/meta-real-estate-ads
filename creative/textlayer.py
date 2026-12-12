@@ -13,6 +13,19 @@ GAP = {"kicker": 0.55, "headline": 0.34, "price": 0.10, "unit": 0.42,
        "detail": 0.45, "cta": 0.55, "stats": 0.55}
 
 
+def _shrink(st, text, size, weight, role, maxw, floor: float = 0.55):
+    """يقلّل حجم السطر لحد ما يدخل العرض المتاح. بيرجّع (الحجم، دخل؟).
+
+    القياس على نفس الخط اللي هيترسم بيه. لو السطر مش دخل حتى عند الحد الأدنى
+    بيترفع علم overflow للـQC بدل ما يتقص على حدود الكادر في السر.
+    """
+    size = float(size)
+    lo = size * floor
+    while size > lo and st.B.w(text, size, weight, role) > maxw:
+        size = round(size * 0.96, 2)
+    return size, st.B.w(text, size, weight, role) <= maxw
+
+
 def sizes(st, k: float) -> dict:
     T = st.p["_type"]
     s = st.p["_scale"]
@@ -115,10 +128,17 @@ def draw(d, st, sc, area, align, theme, k, marks: dict) -> list:
         marks[role] = list(box)
         boxes.append({"role": role, "box": [int(round(v)) for v in box]})
 
-    def line(text, size, weight, color, role):
+    def line(text, size, weight, color, role, maxw=None):
         nonlocal y
         if not text:
             return
+        if maxw:
+            size, ok = _shrink(st, text, size, weight, role, maxw)
+            if not ok:
+                marks.setdefault("__overflow__", []).append(
+                    {"role": role, "text": text[:40],
+                     "width": round(st.B.w(text, size, weight, role), 1),
+                     "maxw": round(float(maxw), 1)})
         f = st.B.font(size, weight, role)
         top, _ = st.B.lh(text, size, weight, role)
         base = y + top
@@ -129,19 +149,20 @@ def draw(d, st, sc, area, align, theme, k, marks: dict) -> list:
         rec(role, box)
 
     y = float(area[1])
+    maxw = float(area[2] - area[0])
     if sc.get("kicker"):
-        line(sc["kicker"], S["kicker"], 700, sub, "kicker")
+        line(sc["kicker"], S["kicker"], 700, sub, "kicker", maxw)
         y += S["kicker"] * LH["kicker"] + S["kicker"] * GAP["kicker"]
     for i, ln in enumerate((sc.get("headline") or "").split("\n")):
         if not ln:
             continue
-        line(ln, S["headline"], 900, ink, "headline" if i == 0 else f"headline_{i}")
+        line(ln, S["headline"], 900, ink, "headline" if i == 0 else f"headline_{i}", maxw)
         y += S["headline"] * LH["headline"] + S["headline"] * GAP["headline"]
     if sc.get("price"):
-        line(str(sc["price"].get("value", "")), S["price"], 900, ink, "price_value")
+        line(str(sc["price"].get("value", "")), S["price"], 900, ink, "price_value", maxw)
         y += S["price"] * LH["price"]
         if sc["price"].get("unit"):
-            line(sc["price"]["unit"], S["unit"], 700, sub, "price_unit")
+            line(sc["price"]["unit"], S["unit"], 700, sub, "price_unit", maxw)
             y += S["unit"] * LH["unit"] + S["unit"] * GAP["unit"]
         else:
             y += S["price"] * GAP["price"]
@@ -172,7 +193,7 @@ def draw(d, st, sc, area, align, theme, k, marks: dict) -> list:
                                               direction="rtl", language="ar"))
         y += S["stat"] * LH["stat"] + S["stat_label"] * LH["stat"] + S["stat"] * GAP["stats"]
     if sc.get("detail"):
-        line(sc["detail"], S["detail"], 400, sub, "detail")
+        line(sc["detail"], S["detail"], 400, sub, "detail", maxw)
         y += S["detail"] * LH["detail"] + S["detail"] * GAP["detail"]
     if sc.get("cta"):
         cta = st.p["cta"]

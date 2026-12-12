@@ -89,11 +89,11 @@ def write_project(out_dir: Path) -> Path:
 
 
 def run(out_dir="out/demo", formats=("9x16", "4x5", "1x1"), vo=None,
-        make_static=True, make_video=True, vo_dir=None, fps=30) -> dict:
+        make_static=True, make_video=True, vo_dir=None, fps=30, do_qc=True) -> dict:
     from . import pipeline
     out = Path(out_dir)
     ensure_placeholders()
     project_path = write_project(out / "data")
     return pipeline.run(project_path, out, formats=formats, vo=vo,
                         make_static=make_static, make_video=make_video, vo_dir=vo_dir,
-                        fps=fps)
+                        fps=fps, do_qc=do_qc)

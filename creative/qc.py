@@ -18,6 +18,9 @@ BLOCKING = {
     "text.collision", "frame.deadspace", "layout.balance",
     "typography.coverage", "assets.resolution", "assets.present", "video.streams", "video.spec", "video.decode",
     "video.motion", "audio.present", "audio.levels", "formats.complete",
+    # الفحوص اللي كشفت عيوب حقيقية في مراجعة البكسلات: قص عند الكادر، لون علامة
+    # مختلف بين الفيديو والستاتيك، وحقل بيسقط في مقاس.
+    "layout.inside_frame", "design.palette_parity", "content.field_parity",
 }
 
 NESTED_ROLES = (frozenset(("cta_label", "cta_button")),)
@@ -428,3 +431,100 @@ def check_confirmation(rep: Report, facts, mode: str):
     else:
         rep.add("data.confirmed", True,
                 f"الوضع {mode}: المخرجات معلّمة كغير نهائية", warn_only=True)
+
+
+def check_marks_inside(rep: Report, layout_reports: list, tol: int = 2):
+    """كل نص مرسوم لازم يكون جوه الكادر وجوه المساحة الآمنة.
+
+    الفحص القديم كان بيقيس ink_box بعد ما الصورة تقصّه عند حدود الكادر، فما كانش
+    يقدر يشوف القص أبدًا. هنا بنقيس صناديق العناصر المرسومة نفسها قبل القص.
+    """
+    problems, overflow = [], []
+    for lr in layout_reports:
+        W, H, s = lr["w"], lr["h"], lr["safe"]
+        for el in lr.get("elements") or []:
+            b = el.get("box") or []
+            if len(b) != 4:
+                continue
+            if b[0] < -tol or b[1] < -tol or b[2] > W + tol or b[3] > H + tol:
+                problems.append(f"{lr['format']}/{lr['scene']}/{el['role']}: خارج الكادر")
+            elif (b[0] < s["side"] - tol or b[2] > W - s["side"] + tol
+                  or b[1] < s["top"] - tol or b[3] > H - s["bottom"] + tol):
+                problems.append(f"{lr['format']}/{lr['scene']}/{el['role']}: خارج الآمن")
+        for o in lr.get("overflow") or []:
+            overflow.append(f"{lr['format']}/{lr['scene']}/{o['role']}: "
+                            f"{o['width']}px > {o['maxw']}px")
+    ok = not problems and not overflow
+    detail = "كل النص المرسوم جوه الكادر والآمن" if ok else "؛ ".join((problems + overflow)[:6])
+    rep.add("layout.inside_frame", ok, detail)
+
+
+def _dominant_dark(path, threshold: int = 60):
+    """أكتر لون غامق مساحةً في صورة — ده لون البانل في الستاتيك."""
+    from PIL import Image
+    im = Image.open(path).convert("RGB")
+    im.thumbnail((360, 360))
+    counts = {}
+    for r, g, b in im.getdata():
+        if 0.299 * r + 0.587 * g + 0.114 * b < threshold:
+            counts[(r, g, b)] = counts.get((r, g, b), 0) + 1
+    if not counts:
+        return None, 0
+    col = max(counts, key=counts.get)
+    return col, counts[col]
+
+
+def check_palette_parity(rep: Report, video_palette: dict, static_dir=None, tol: int = 6):
+    """لون البانل في الفيديو لازم يكون نفسه في الستاتيك لنفس المشروع."""
+    if not static_dir:
+        rep.add("design.palette_parity", True, "مفيش ستاتيك في التشغيل — مش متقاس",
+                warn_only=True)
+        return
+    pngs = sorted(Path(static_dir).glob("*.png"))
+    if not pngs:
+        rep.add("design.palette_parity", True, "مفيش ستاتيك في التشغيل — مش متقاس",
+                warn_only=True)
+        return
+    panel = video_palette.get("green", "")
+    pr = tuple(int(panel.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)) if panel else None
+    problems, seen = [], []
+    for png in pngs:
+        col, n = _dominant_dark(png)
+        if col is None:
+            continue
+        seen.append(f"{png.stem}: {col}")
+        if pr and max(abs(a - b) for a, b in zip(col, pr)) > tol:
+            problems.append(f"{png.stem}: الستاتيك {col} والفيديو {pr}")
+    if not seen:
+        rep.add("design.palette_parity", True, "مفيش لون غامق مقاس في الستاتيك",
+                warn_only=True)
+        return
+    rep.add("design.palette_parity", not problems,
+            "لون البانل واحد في الفيديو والستاتيك" if not problems
+            else "؛ ".join(problems[:4]))
+
+
+def check_field_parity(rep: Report, layout_reports: list):
+    """نفس الإعلان لازم يحمل نفس الحقول في كل مقاس — مفيش حقل يسقط في مقاس."""
+    import re as _re
+    per = {}
+    for lr in layout_reports:
+        base = set()
+        for el in lr.get("elements") or []:
+            role = _re.sub(r"_\d+$", "", str(el.get("role", "")))
+            if role:
+                base.add(role)
+        per.setdefault(lr["format"], set()).update(base)
+    if len(per) < 2:
+        rep.add("content.field_parity", True, "مقاس واحد في التشغيل — مش مقارن",
+                warn_only=True)
+        return
+    allroles = set().union(*per.values())
+    problems = []
+    for fid, roles in per.items():
+        missing = sorted(allroles - roles)
+        if missing:
+            problems.append(f"{fid}: ناقص {', '.join(missing)}")
+    rep.add("content.field_parity", not problems,
+            f"كل المقاسات فيها نفس الحقول ({len(allroles)} حقل)" if not problems
+            else "؛ ".join(problems[:4]))

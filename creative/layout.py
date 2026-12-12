@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,10 +41,23 @@ DEFAULT_PALETTE = {
     "orange": "#F28C28", "kicker": "#E9E2D3",
 }
 
+# الستاتيك بيرسم من قالب التصميم ده (engine/preflight). الفيديو لازم ياخد نفس
+# التوكنات منه، وإلا المشروع الواحد بيطلع بلونين علامة.
+DESIGN_TEMPLATE = ROOT / "engine" / "templates" / "design-template.json"
+
+# توكنات الفيديو ← مفاتيح القالب
+TEMPLATE_MAP = {"green": "base", "cream": "secondary", "orange": "accent",
+                "mid": "muted", "kicker": "muted"}
+
 # تركيب بديل لكل مقاس عشان التكوين يتعاد توزيعه (مش قص)
 COMP_FOR_FORMAT = {
+    # في المقاسات الرأسية الشريط العلوي بيسيب 73% من الكادر للصورة والنص محشور
+    # فوق. الصورة بتتحول لشريط أفقي والنص بياخد بلوك واسع تحته — نفس منطق
+    # الستاتيك (صورة فوق، بانل نص تحت).
+    "9x16": {"band-up": "photo-band"},
+    "4x5": {"band-up": "photo-band"},
     "16x9": {"band-up": "side-block", "hero-card": "side-block", "inset-frame": "side-block"},
-    "1x1": {"band-up": "band-up", "hero-card": "hero-card", "side-block": "side-block"},
+    "1x1": {"band-up": "photo-band", "hero-card": "hero-card", "side-block": "side-block"},
 }
 
 
@@ -53,12 +67,26 @@ def format_spec(fmt_id: str) -> dict:
     return dict(FORMATS[fmt_id], id=fmt_id)
 
 
+def template_colors() -> dict:
+    try:
+        return dict(json.loads(DESIGN_TEMPLATE.read_text(encoding="utf-8"))["colors"])
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def palette(project: dict) -> dict:
+    """توكنات لون المشروع: إعداد المشروع أولًا، وبعده نفس قالب الستاتيك.
+
+    الترتيب ده هو اللي بيمنع إن الفيديو والستاتيك يطلعوا بلونين علامة مختلفين.
+    """
     colors = ((project.get("brand") or {}).get("colors") or {})
+    tpl = template_colors()
     pal = dict(DEFAULT_PALETTE)
-    for k in pal:
-        if colors.get(k):
-            pal[k] = colors[k]
+    for token, key in TEMPLATE_MAP.items():
+        if colors.get(token):
+            pal[token] = colors[token]
+        elif tpl.get(key):
+            pal[token] = tpl[key]
     return pal
 
 

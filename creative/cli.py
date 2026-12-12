@@ -29,6 +29,7 @@ def main(argv=None):
                    help="مجلد مقاطع VO لكل مشهد (scene-1.wav …) — بيعيد توقيت المشاهد")
     r.add_argument("--fps", type=int, default=30)
     r.add_argument("--crf", type=int, default=19)
+    r.add_argument("--no-qc", action="store_true", help="رندر بس، والفحص في خطوة تانية")
 
     a = sub.add_parser("angles", help="توليد الزوايا فقط")
     a.add_argument("--project", required=True)
@@ -53,6 +54,7 @@ def main(argv=None):
     d.add_argument("--vo", default=None)
     d.add_argument("--vo-dir", default=None)
     d.add_argument("--fps", type=int, default=30)
+    d.add_argument("--no-qc", action="store_true")
     d.add_argument("--no-static", action="store_true")
     d.add_argument("--no-video", action="store_true")
 
@@ -61,7 +63,8 @@ def main(argv=None):
         fmts = tuple(x.strip() for x in args.formats.split(",") if x.strip())
         m = pipeline.run(args.project, args.out, formats=fmts, angle_index=args.angle,
                          make_static=not args.no_static, make_video=not args.no_video,
-                         vo=args.vo, fps=args.fps, crf=args.crf, vo_dir=args.vo_dir)
+                         vo=args.vo, fps=args.fps, crf=args.crf, vo_dir=args.vo_dir,
+                         do_qc=not args.no_qc)
         print(json.dumps({k: m[k] for k in ("mode", "angle", "formats", "duration",
                                             "elapsed_seconds", "qc")},
                          ensure_ascii=False, indent=2))
@@ -92,7 +95,8 @@ def main(argv=None):
     if args.cmd == "demo":
         m = DEMO.run(args.out, formats=tuple(x.strip() for x in args.formats.split(",")),
                      vo=args.vo, make_static=not args.no_static,
-                     make_video=not args.no_video, vo_dir=args.vo_dir, fps=args.fps)
+                     make_video=not args.no_video, vo_dir=args.vo_dir, fps=args.fps,
+                     do_qc=not args.no_qc)
         print(json.dumps({k: m[k] for k in ("mode", "angle", "formats", "duration",
                                             "elapsed_seconds", "qc")},
                          ensure_ascii=False, indent=2))

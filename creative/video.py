@@ -129,6 +129,12 @@ def compute_layout(st, sc: dict, comp: str, W: int, H: int, src=None) -> dict:
     else:
         raise SystemExit(f"تركيب فيديو غير معروف: {comp}")
 
+    # الشعار بيقعد في الركن الأعلى؛ أي بلوك نصي ملزوق في الأعلى لازم يسيب مساحته
+    # وإلا آخر كلمة في الكيكر بتعدي تحته.
+    if panel[1] <= safe["top"] + 2 and comp in ("band-up", "photo-band"):
+        logo_w = int(min(W, H) * 0.085) + int(34 * scale)
+        area = (area[0], area[1], max(area[0] + 40, area[2] - logo_w), area[3])
+
     return {"comp": comp, "panel": tuple(int(v) for v in panel), "area": tuple(int(v) for v in area),
             "photo": [tuple(int(v) for v in r) for r in photo],
             "align": align, "theme": theme, "k": k, "stack": stack}
