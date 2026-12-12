@@ -22,3 +22,27 @@ echo "الملفات:"
 ls -la *.ttf
 echo
 echo "تمام. الخطوط مش بتترفع في الريبو — .gitignore بيستثنيها."
+
+# ---- مكتبة خطوط الدِسبلاي العربية (display/) ----
+# كلها SIL OFL 1.1 من مستودع Google Fonts الرسمي. الرخصة بتنزل جنب كل خط.
+# المكتبة دي للعناوين بس — مفيش قالب أو default بيستخدمها (شوف display/README.md).
+DL="$GF/ofl"
+mkdir -p display
+dl "$DL/jomhuria/Jomhuria-Regular.ttf"                "display/Jomhuria-Regular.ttf"
+dl "$DL/jomhuria/OFL.txt"                             "display/OFL-jomhuria.txt"
+dl "$DL/rakkas/Rakkas-Regular.ttf"                    "display/Rakkas-Regular.ttf"
+dl "$DL/rakkas/OFL.txt"                               "display/OFL-rakkas.txt"
+dl "$DL/kufam/Kufam%5Bwght%5D.ttf"                    "display/Kufam[wght].ttf"
+dl "$DL/kufam/OFL.txt"                                "display/OFL-kufam.txt"
+dl "$DL/baloobhaijaan2/BalooBhaijaan2%5Bwght%5D.ttf"  "display/BalooBhaijaan2[wght].ttf"
+dl "$DL/baloobhaijaan2/OFL.txt"                       "display/OFL-baloobhaijaan2.txt"
+dl "$DL/changa/Changa%5Bwght%5D.ttf"                  "display/Changa[wght].ttf"
+dl "$DL/changa/OFL.txt"                               "display/OFL-changa.txt"
+dl "$DL/lalezar/Lalezar-Regular.ttf"                  "display/Lalezar-Regular.ttf"
+dl "$DL/lalezar/OFL.txt"                              "display/OFL-lalezar.txt"
+dl "$DL/blaka/Blaka-Regular.ttf"                      "display/Blaka-Regular.ttf"
+dl "$DL/blaka/OFL.txt"                                "display/OFL-blaka.txt"
+
+echo
+echo "خطوط المكتبة:"
+ls -la display/*.ttf

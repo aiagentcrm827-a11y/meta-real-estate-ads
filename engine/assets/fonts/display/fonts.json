@@ -1,0 +1,84 @@
+{
+ "updated": "2026-12-12",
+ "note": "مكتبة خطوط دِسبلاي للعناوين فقط. الملفات مش مرفوعة في الريبو — بتتحمّل من fetch_fonts.sh. مفيش أي قالب أو default بيستخدم أي خط من هنا.",
+ "licence_default": "SIL Open Font License 1.1",
+ "fonts": [
+  {
+   "family": "Jomhuria",
+   "designer": "KB-Studio, Lasse Fister, Sorkin Type Co, Khaled Hosny",
+   "file": "Jomhuria-Regular.ttf",
+   "licence": "SIL Open Font License 1.1",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/jomhuria/OFL.txt",
+   "source_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/jomhuria/Jomhuria-Regular.ttf",
+   "repo_url": "https://github.com/google/fonts/tree/main/ofl/jomhuria",
+   "sha256": "17b4b0453acdaafb940a8be8acccc968713e223e5d03942347f6562ca3b1dec3",
+   "bytes": 172276
+  },
+  {
+   "family": "Rakkas",
+   "designer": "Zeynep Akay",
+   "file": "Rakkas-Regular.ttf",
+   "licence": "SIL Open Font License 1.1",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/rakkas/OFL.txt",
+   "source_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/rakkas/Rakkas-Regular.ttf",
+   "repo_url": "https://github.com/google/fonts/tree/main/ofl/rakkas",
+   "sha256": "54278882e4774c14d50c3b555f127d0fe586366d5b787316ebbcbd8108829e60",
+   "bytes": 146824
+  },
+  {
+   "family": "Lalezar",
+   "designer": "The Lalezar Project Authors (Borna Izadpanah)",
+   "file": "Lalezar-Regular.ttf",
+   "licence": "SIL Open Font License 1.1",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/lalezar/OFL.txt",
+   "source_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/lalezar/Lalezar-Regular.ttf",
+   "repo_url": "https://github.com/google/fonts/tree/main/ofl/lalezar",
+   "sha256": "7b80807bc831f141de0f7dcf6816412bf0c548968d548c5156ca388733390ea9",
+   "bytes": 290016
+  },
+  {
+   "family": "Kufam",
+   "designer": "The Kufam Project Authors (originaltype)",
+   "file": "Kufam[wght].ttf",
+   "licence": "SIL Open Font License 1.1",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/kufam/OFL.txt",
+   "source_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/kufam/Kufam%5Bwght%5D.ttf",
+   "repo_url": "https://github.com/google/fonts/tree/main/ofl/kufam",
+   "sha256": "f17a89b518c833de289598d0662bb9a07d09cc7d75b7079a15f1305f624bbcda",
+   "bytes": 428544
+  },
+  {
+   "family": "Blaka",
+   "designer": "The Blaka Project Authors (Gue3bara)",
+   "file": "Blaka-Regular.ttf",
+   "licence": "SIL Open Font License 1.1",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/blaka/OFL.txt",
+   "source_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/blaka/Blaka-Regular.ttf",
+   "repo_url": "https://github.com/google/fonts/tree/main/ofl/blaka",
+   "sha256": "5cd0ff67dcfbc371c6450afffe10f6e7027ffada0c31f436beb8865e57b781a3",
+   "bytes": 58104
+  },
+  {
+   "family": "Baloo Bhaijaan 2",
+   "designer": "The Baloo 2 Project Authors (Ek Type)",
+   "file": "BalooBhaijaan2[wght].ttf",
+   "licence": "SIL Open Font License 1.1",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/baloobhaijaan2/OFL.txt",
+   "source_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/baloobhaijaan2/BalooBhaijaan2%5Bwght%5D.ttf",
+   "repo_url": "https://github.com/google/fonts/tree/main/ofl/baloobhaijaan2",
+   "sha256": "3e9f07fbc796c0ddcb3e6e0aa26f9c86741d9f5b7f5cb72f4ed3c06e55a19336",
+   "bytes": 285508
+  },
+  {
+   "family": "Changa",
+   "designer": "The Changa Project Authors (googlefonts)",
+   "file": "Changa[wght].ttf",
+   "licence": "SIL Open Font License 1.1",
+   "licence_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/changa/OFL.txt",
+   "source_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/changa/Changa%5Bwght%5D.ttf",
+   "repo_url": "https://github.com/google/fonts/tree/main/ofl/changa",
+   "sha256": "7c4f7a14d4b70ac8816ea8df3a0b127aee4c5f5af7239aca2afecc84ddc7f4d3",
+   "bytes": 132140
+  }
+ ]
+}
