@@ -1,0 +1,94 @@
+# -*- coding: utf-8 -*-
+"""layout.py — هندسة كل مقاس: إعادة تركيب مش قص.
+
+كل مقاس له أبعاده ومساحته الآمنة وأحجام خطوطه. مفيش نسبة واحدة تتفرض على الكل.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# أحجام الخطوط من specs المشروع (params/okardia.json + design-template.json)
+FORMATS = {
+    "9x16": dict(w=1080, h=1920, label="ريلز/ستوري", aspect="9:16",
+                 safe=dict(top=269, bottom=672, side=65),
+                 type=dict(kicker=40, heroWord=118, price=176, unit=50, cta=50, phone=74,
+                           disc=32, detail=30, small=26)),
+    "4x5": dict(w=1080, h=1350, label="فيد", aspect="4:5",
+                safe=dict(top=108, bottom=320, side=108),
+                type=dict(kicker=36, heroWord=104, price=150, unit=46, cta=46, phone=66,
+                          disc=30, detail=30, small=26)),
+    "1x1": dict(w=1080, h=1080, label="مربع", aspect="1:1",
+                safe=dict(top=108, bottom=250, side=108),
+                type=dict(kicker=34, heroWord=96, price=138, unit=42, cta=44, phone=60,
+                          disc=28, detail=28, small=24)),
+    "16x9": dict(w=1920, h=1080, label="أفقي", aspect="16:9",
+                 safe=dict(top=108, bottom=108, side=108),
+                 type=dict(kicker=32, heroWord=92, price=120, unit=40, cta=42, phone=58,
+                           disc=26, detail=28, small=24)),
+}
+
+DEFAULT_PALETTE = {
+    "green": "#17352A", "cream": "#F6F1E7", "mid": "#3F6B4E",
+    "orange": "#F28C28", "kicker": "#E9E2D3",
+}
+
+# تركيب بديل لكل مقاس عشان التكوين يتعاد توزيعه (مش قص)
+COMP_FOR_FORMAT = {
+    "16x9": {"band-up": "side-block", "hero-card": "side-block", "inset-frame": "side-block"},
+    "1x1": {"band-up": "band-up", "hero-card": "hero-card", "side-block": "side-block"},
+}
+
+
+def format_spec(fmt_id: str) -> dict:
+    if fmt_id not in FORMATS:
+        raise SystemExit(f"مقاس غير معروف: {fmt_id} — المسموح: {', '.join(FORMATS)}")
+    return dict(FORMATS[fmt_id], id=fmt_id)
+
+
+def palette(project: dict) -> dict:
+    colors = ((project.get("brand") or {}).get("colors") or {})
+    pal = dict(DEFAULT_PALETTE)
+    for k in pal:
+        if colors.get(k):
+            pal[k] = colors[k]
+    return pal
+
+
+def format_params(project: dict, facts, fmt_id: str, shots: dict, photo_dir: Path,
+                  fonts_dir: Path = ROOT / "engine" / "assets" / "fonts") -> dict:
+    """يبني الـparams اللي محرك stills بيفهمه، لمقاس واحد."""
+    spec = format_spec(fmt_id)
+    brand = project.get("brand") or {}
+    cta = project.get("content") or {}
+    contact = project.get("contact") or {}
+    disclaimer = cta.get("disclaimer") or ("تصور فني" if facts.get("photo_source") in
+                                          ("rendering", "conceptual", "ai") else "")
+    phone = facts.get("whatsapp_display")
+    p = {
+        "name": str((project.get("project") or {}).get("slug") or "project"),
+        "font": {"family": "Cairo", "file": "Cairo-VF.ttf"},
+        "type": dict(spec["type"]),
+        "palette": palette(project),
+        "safe": dict(spec["safe"]),
+        "brand": {"name": facts.get("brand_name") or facts.get("project_name"),
+                  "place": facts.get("location"), "disclaimer": disclaimer},
+        "cta": {"label": facts.get("cta_label") or "كلمنا واتساب", "phone": phone,
+                "sub": "واتساب"},
+        "shots": shots,
+        "scenes": [],
+        "content": {},
+        "_fonts_dir": str(fonts_dir),
+        "_photo_dir": str(photo_dir),
+        "_scale": min(spec["w"], spec["h"]) / 1080.0,
+        "_safe": dict(spec["safe"]),
+        "_type": dict(spec["type"]),
+        "_format": spec,
+        "_phone_operational": contact.get("whatsapp"),
+    }
+    return p
+
+
+def comp_for(fmt_id: str, comp: str) -> str:
+    return COMP_FOR_FORMAT.get(fmt_id, {}).get(comp, comp)
