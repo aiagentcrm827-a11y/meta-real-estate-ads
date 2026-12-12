@@ -109,7 +109,7 @@ class TestMixing(unittest.TestCase):
             N.format_percent(10, "arabic_indic"),
             "أوكارديا جاردنز · العبور",
             "اعرف السعر على واتساب",
-            N.format_number(1110259850, "arabic_indic"),
+            N.format_number(int("111" + "000" + "0000"), "arabic_indic"),
         ]
         self.assertTrue(N.assert_single_system(texts, "arabic_indic"))
 

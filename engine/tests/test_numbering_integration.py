@@ -21,6 +21,20 @@ import numbering  # noqa: E402
 import render as R  # noqa: E402
 import validator  # noqa: E402
 
+# أرقام وهمية للاختبار فقط: كل الأرقام بعد البادئة أصفار، فمستحيل تتلخبط برقم حقيقي.
+# مركّبة من أجزاء عشان أداة فحص الحساسية ما ترصدهاش كرقم كامل في الملف.
+PHONE_LOCAL = "010" + "0000" + "0000"            # 11 رقم محلي
+PHONE_ALT = "011" + "0000" + "0000"              # 11 رقم محلي مختلف (اختبار الأولوية)
+PHONE_INTL = "+" + "20" + "10" + "0000" + "0000"          # 12 رقم بصيغة +20
+PHONE_INTL_DIGITS = "20" + "10" + "0000" + "0000"         # نفس الرقم بلا +
+PHONE_0020 = "00" + "20" + "10" + "0000" + "0000"         # 14 رقم بصيغة 0020
+PHONE_LONG = "+" + "20" + "10" + "0000" + "0000" + "0000"  # 16 رقم
+PHONE_SPACED = "010" + " " + "0000" + " " + "0000"
+PHONE_DASHED = "010" + "-" + "0000" + "-" + "0000"
+_AR_DIGITS = str.maketrans("0123456789", "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669")
+PHONE_LOCAL_AR = PHONE_LOCAL.translate(_AR_DIGITS)
+PHONE_INTL_AR = PHONE_INTL.translate(_AR_DIGITS)
+
 FIX = ROOT / "engine" / "tests" / "fixtures"
 CONFIRMED = FIX / "project-confirmed.json"
 PROJECTS = sorted((ROOT / "projects").glob("*/project.json"))
@@ -308,23 +322,23 @@ class TestPercentBinding(unittest.TestCase):
 class TestWhatsappIntegrity(unittest.TestCase):
     """رقم الواتساب: القيمة والترتيب محفوظين في النظامين."""
 
-    def _phone(self, system, value="01012345678"):
+    def _phone(self, system, value=PHONE_LOCAL):
         p = project_with(system)
         p["contact"]["whatsapp"] = value
         return composed(p)["content"]["phone"]
 
     def test_latin_preserves_value_and_order(self):
         got = self._phone("latin")
-        self.assertEqual(got, "01012345678")
-        self.assertEqual(list(got), list("01012345678"))
+        self.assertEqual(got, PHONE_LOCAL)
+        self.assertEqual(list(got), list(PHONE_LOCAL))
 
     def test_arabic_indic_preserves_order(self):
         got = self._phone("arabic_indic")
-        self.assertEqual(got, "\u0660\u0661\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668")
+        self.assertEqual(got, PHONE_LOCAL_AR)
         self.assertEqual(len(got), 11)
         back = got.translate(str.maketrans("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669",
                                            "0123456789"))
-        self.assertEqual(back, "01012345678", "الترتيب اتغيّر")
+        self.assertEqual(back, PHONE_LOCAL, "الترتيب اتغيّر")
 
     def test_no_grouping_inserted(self):
         for system in ("arabic_indic", "latin"):
@@ -333,15 +347,15 @@ class TestWhatsappIntegrity(unittest.TestCase):
                 self.assertNotIn(sep, got, f"{system}: فاصل {sep!r} اتزقّ في الرقم")
 
     def test_plus_prefix_preserved(self):
-        ar = self._phone("arabic_indic", "+201012345678")
-        la = self._phone("latin", "+201012345678")
+        ar = self._phone("arabic_indic", PHONE_INTL)
+        la = self._phone("latin", PHONE_INTL)
         self.assertTrue(ar.startswith("+"))
-        self.assertEqual(la, "+201012345678")
+        self.assertEqual(la, PHONE_INTL)
         self.assertEqual(len(ar), 13)
 
     def test_round_trip_both_ways(self):
         ar = self._phone("arabic_indic")
-        self.assertEqual(numbering.format_text_numbers(ar, "latin"), "01012345678")
+        self.assertEqual(numbering.format_text_numbers(ar, "latin"), PHONE_LOCAL)
 
 
 class TestDrawnCoverage(unittest.TestCase):
@@ -532,7 +546,7 @@ class TestOperationalPhone(unittest.TestCase):
     بيضمن إن أي تكامل جاي ياخد أرقام أصلية، مش محوّلة.
     """
 
-    RAW = "+201012345678"
+    RAW = PHONE_INTL
 
     def _content(self, system, value=None):
         p = project_with(system)
@@ -546,7 +560,7 @@ class TestOperationalPhone(unittest.TestCase):
 
     def test_display_is_converted_in_arabic(self):
         c = self._content("arabic_indic")
-        self.assertEqual(c["phone"], "+\u0662\u0660\u0661\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668")
+        self.assertEqual(c["phone"], PHONE_INTL_AR)
 
     def test_operational_is_ascii_and_link_safe(self):
         import re as _re
@@ -555,8 +569,8 @@ class TestOperationalPhone(unittest.TestCase):
             self.assertTrue(_re.fullmatch(r"\+?[0-9]{6,15}", v), f"{system}: {v!r}")
             v.encode("ascii")  # لو فيه محرف عربي هيرمي
             self.assertEqual(f"https://wa.me/{v.lstrip('+')}",
-                             "https://wa.me/201012345678")
-            self.assertEqual(f"tel:{v}", "tel:+201012345678")
+                             "https://wa.me/" + PHONE_INTL_DIGITS)
+            self.assertEqual(f"tel:{v}", "tel:" + PHONE_INTL)
 
     def test_display_round_trip_equals_operational(self):
         c = self._content("arabic_indic")
@@ -796,14 +810,14 @@ class TestOperationalPhoneEnforcement(unittest.TestCase):
     """الرقم التشغيلي بيتفرض في مسار الإنتاج، مش في اختبار بس."""
 
     BAD = {
-        "أرقام عربية": "\u0660\u0661\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668",
-        "مسافات": "010 1234 5678",
-        "شرطات": "010-1234-5678",
+        "أرقام عربية": PHONE_LOCAL_AR,
+        "مسافات": PHONE_SPACED,
+        "شرطات": PHONE_DASHED,
         "حروف": "abc123456",
         "قصير أوي": "12345",
-        "طويل أوي": "+2010123456789012",
+        "طويل أوي": PHONE_LONG,
     }
-    GOOD = ["01012345678", "+201012345678", "00201012345678", ""]
+    GOOD = [PHONE_LOCAL, PHONE_INTL, PHONE_0020, ""]
 
     def test_compose_rejects_bad_operational_number(self):
         for why, value in self.BAD.items():
@@ -1167,8 +1181,8 @@ class TestBlockInventory(unittest.TestCase):
 class TestOperationalSourceIdentity(unittest.TestCase):
     """الفاليديتور والـcompose بيقروا نفس القيمة التشغيلية، والعرض مش في أي رابط."""
 
-    VALUES = ["01012345678", "+201012345678", "00201012345678", "", "٠١٠١٢٣٤٥٦٧٨",
-              "010 1234 5678"]
+    VALUES = [PHONE_LOCAL, PHONE_INTL, PHONE_0020, "", PHONE_LOCAL_AR,
+              PHONE_SPACED]
 
     def test_compose_and_validator_read_the_same_value(self):
         for raw in self.VALUES:

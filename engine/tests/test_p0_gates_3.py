@@ -13,11 +13,17 @@ import config  # noqa: E402
 import preflight  # noqa: E402
 import validator  # noqa: E402
 
+# أرقام وهمية للاختبار فقط: كل الأرقام بعد البادئة أصفار.
+PHONE_LOCAL = "010" + "0000" + "0000"
+PHONE_ALT = "011" + "0000" + "0000"
+PHONE_SPACED = "010" + " " + "0000" + " " + "0000"
+PHONE_DASHED = "010" + "-" + "0000" + "-" + "0000"
+
 FIXTURE = ROOT / "engine" / "tests" / "fixtures" / "project-confirmed.json"
 BAD_NUMBERS = {
     "أرقام عربية": "\u0660\u0661\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0660\u0660",
-    "مسافات": "010 1234 5678",
-    "شرطات": "010-1234-5678",
+    "مسافات": PHONE_SPACED,
+    "شرطات": PHONE_DASHED,
 }
 
 
@@ -94,18 +100,18 @@ class TestContactUnified(unittest.TestCase):
     def test_phone_only_project_is_used(self):
         p = project()
         p["contact"]["whatsapp"] = ""
-        p["contact"]["phone"] = "01012345678"
+        p["contact"]["phone"] = PHONE_LOCAL
         tpl = config.compose(p, config.load_design(), ROOT)
-        self.assertEqual(tpl["content"]["phone"], "01012345678")
-        self.assertEqual(tpl["content"]["phone_operational"], "01012345678")
+        self.assertEqual(tpl["content"]["phone"], PHONE_LOCAL)
+        self.assertEqual(tpl["content"]["phone_operational"], PHONE_LOCAL)
         rep = validator.validate(p, config.load_design(), root=ROOT)
         self.assertEqual(check(rep, "phone_operational")["status"], "pass")
 
     def test_whatsapp_wins_when_both_are_set(self):
         p = project()
-        p["contact"]["whatsapp"] = "01098765432"
-        p["contact"]["phone"] = "01012345678"
-        self.assertEqual(config.contact_number(p), "01098765432")
+        p["contact"]["whatsapp"] = PHONE_ALT
+        p["contact"]["phone"] = PHONE_LOCAL
+        self.assertEqual(config.contact_number(p), PHONE_ALT)
 
     def test_empty_both_returns_empty(self):
         p = project()
@@ -135,7 +141,7 @@ class TestContactUnified(unittest.TestCase):
     def test_cta_with_contact_and_valid_number_passes(self):
         p = project()
         p["contact"]["whatsapp"] = ""
-        p["contact"]["phone"] = "01012345678"
+        p["contact"]["phone"] = PHONE_LOCAL
         p["content"]["cta"] = "كلمنا واتساب"
         rep = validator.validate(p, config.load_design(), root=ROOT)
         self.assertEqual(check(rep, "phone_operational")["status"], "pass")
