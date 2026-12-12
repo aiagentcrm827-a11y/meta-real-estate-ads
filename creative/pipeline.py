@@ -160,6 +160,10 @@ def run(project_path, out_dir="out/creative", formats=("9x16", "4x5", "1x1"),
         QC.check_collision(rep, layout_reports)
         QC.check_balance(rep, layout_reports)
     QC.check_assets(rep, assets)
+    if make_video:
+        font_rel = LAY.font_file(project)
+        fam = ((project.get("brand") or {}).get("fonts") or {}).get("display") or "Cairo"
+        QC.check_typography(rep, Path(LAY.ROOT) / "engine" / "assets" / "fonts" / font_rel, fam)
     if video_results:
         for fid in formats:
             QC.check_video(rep, video_results[fid],

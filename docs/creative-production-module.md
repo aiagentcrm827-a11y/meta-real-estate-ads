@@ -56,6 +56,28 @@ creative/
 | رقم تشغيلي يتغيّر بسبب التنسيق | `contact.whatsapp` (تشغيلي) منفصل عن `whatsapp_display` (معروض) |
 | بيانات مشروع حقيقي في ريبو عام | العينة التجريبية بتتولّد في `out/` (غير متتبَّعة)؛ `scripts/check_sensitive.py` زي ما هو |
 
+## 3.5 محرك التايبوغرافي العربي
+
+`creative/typography.py` بيقرأ مكتبة الخطوط من `engine/assets/fonts/display/fonts.json`
+وبيتحقق من كل خط قبل استخدامه:
+
+| الفحص | إزاي |
+|---|---|
+| الملف والهاش | sha256 للملف لازم يطابق الـregistry، وإلا `FontError` |
+| التغطية | حروف عربية + همزات + تشكيل + أرقام عربية-هندية ولاتينية + رموز (٪ ٬ ٫ ² % ج.م) |
+| الوصل | عرض «بيت» متصلة لازم يبقى أقل من مجموع حروفها منفصلة |
+| الاتجاه المختلط | طول سطر «شقة في Okardia» = مجموع مقاطعه (مفيش فقد أو تكرار) |
+| الأوزان | 400/700/900 كلهم بيقيسوا ويرسموا |
+| مفيش fallback صامت | أي محرف ناقص أو خط مش موجود = خطأ صريح، مش استبدال بخط تاني |
+
+اختيار الخط من بيانات المشروع: `brand.fonts.display`. الافتراضي `Cairo-VF.ttf`،
+فمخرجات القوالب الحالية ما بتتغيرش. والـQC فيه فحص إلزامي `typography.coverage`
+على الخط المستخدم فعلًا في الفيديو.
+
+**إثبات عدم التأثر:** `python3 -m creative.tools.render_matrix --diff before.json`
+بيرندر 13 تصميم × 4 مقاسات = 52 صورة، ويقارن sha256. النتيجة بعد إضافة المحرك:
+52/52 مطابقة، 0 متغير.
+
 ## 4. المقاسات
 
 | ID | البكسل | التركيب | المساحة الآمنة |
@@ -80,8 +102,8 @@ creative/
 
 ## 6. بوابة الـQC
 
-16 فحص، 15 منهم إلزامي: `numbers.source` · `claims.banned` · `layout.safe` ·
-`design.contrast` (≥4.5:1) · `text.collision` · `frame.deadspace` · `layout.balance` ·
+17 فحص، 16 منهم إلزامي: `numbers.source` · `claims.banned` · `layout.safe` ·
+`design.contrast` (≥4.5:1) · `text.collision` · `frame.deadspace` · `layout.balance` · `typography.coverage` ·
 `assets.present` · `video.streams` · `video.spec` · `video.decode` · `video.motion` ·
 `audio.present` · `audio.levels` · `formats.complete`.
 فحوص الفيديو بتتشغّل على كل مقاس، وفحص الفراغ بيفك ترميز الفيديو كله.

@@ -16,7 +16,7 @@ from .facts import numbers_in
 BLOCKING = {
     "numbers.source", "claims.banned", "layout.safe", "design.contrast",
     "text.collision", "frame.deadspace", "layout.balance",
-    "assets.present", "video.streams", "video.spec", "video.decode",
+    "typography.coverage", "assets.present", "video.streams", "video.spec", "video.decode",
     "video.motion", "audio.present", "audio.levels", "formats.complete",
 }
 
@@ -317,6 +317,29 @@ def check_balance(rep: Report, layout_reports: list):
             problems.append(f"{lr['format']}/{lr['scene']}: البلوك {share:.0%} من الكادر")
     rep.add("layout.balance", not problems,
             "نِسَب البلوكات متوازنة" if not problems else "؛ ".join(problems[:6]))
+
+
+def check_typography(rep: Report, font_path: Path | None, family: str = ""):
+    """الخط المستخدم فعليًا لازم يغطي المحارف العربية والرموز — مفيش fallback صامت."""
+    if not font_path or not Path(font_path).exists():
+        rep.add("typography.coverage", False, f"ملف الخط مش موجود: {font_path}")
+        return
+    from . import typography as TY
+    face = TY.Face(family=family or Path(font_path).stem, file=Path(font_path))
+    cov = TY.coverage(face)
+    missing = {k: v["missing"] for k, v in cov.items() if v["missing"]}
+    join = TY.joining(face)
+    mixed = TY.mixed_direction(face)
+    problems = []
+    if missing:
+        problems.append(f"محارف ناقصة: {missing}")
+    if not join["joined"]:
+        problems.append("الحروف مش متوصلة")
+    if not mixed["ok"]:
+        problems.append("اتجاه مختلط غير سليم")
+    rep.add("typography.coverage", not problems,
+            f"{face.family}: تغطية كاملة · وصل سليم · اتجاه مختلط سليم" if not problems
+            else f"{face.family}: " + "؛ ".join(problems))
 
 
 def check_assets(rep: Report, assets):

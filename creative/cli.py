@@ -38,6 +38,8 @@ def main(argv=None):
     d.add_argument("--out", default="out/demo")
     d.add_argument("--formats", default="9x16,4x5,1x1")
     d.add_argument("--vo", default=None)
+    d.add_argument("--no-static", action="store_true")
+    d.add_argument("--no-video", action="store_true")
 
     args = ap.parse_args(argv)
     if args.cmd == "run":
@@ -60,7 +62,8 @@ def main(argv=None):
         return 0
     if args.cmd == "demo":
         m = DEMO.run(args.out, formats=tuple(x.strip() for x in args.formats.split(",")),
-                     vo=args.vo)
+                     vo=args.vo, make_static=not args.no_static,
+                     make_video=not args.no_video)
         print(json.dumps({k: m[k] for k in ("mode", "angle", "formats", "duration",
                                             "elapsed_seconds", "qc")},
                          ensure_ascii=False, indent=2))

@@ -58,6 +58,20 @@ def palette(project: dict) -> dict:
     return pal
 
 
+def font_file(project: dict) -> str:
+    """اسم ملف الخط المختار من مكتبة الخطوط. الافتراضي Cairo-VF (نفس الموجود)."""
+    from . import typography as TY
+    wanted = ((project.get("brand") or {}).get("fonts") or {}).get("display")
+    if not wanted:
+        return "Cairo-VF.ttf"
+    face = TY.resolve(wanted)
+    TY.verify(face)
+    try:
+        return str(face.file.relative_to(ROOT / "engine" / "assets" / "fonts"))
+    except ValueError:
+        return str(face.file)
+
+
 def format_params(project: dict, facts, fmt_id: str, shots: dict, photo_dir: Path,
                   fonts_dir: Path = ROOT / "engine" / "assets" / "fonts") -> dict:
     """يبني الـparams اللي محرك stills بيفهمه، لمقاس واحد."""
@@ -70,7 +84,7 @@ def format_params(project: dict, facts, fmt_id: str, shots: dict, photo_dir: Pat
     phone = facts.get("whatsapp_display")
     p = {
         "name": str((project.get("project") or {}).get("slug") or "project"),
-        "font": {"family": "Cairo", "file": "Cairo-VF.ttf"},
+        "font": {"family": "Cairo", "file": font_file(project)},
         "type": dict(spec["type"]),
         "palette": palette(project),
         "safe": dict(spec["safe"]),
