@@ -257,19 +257,14 @@ class TestLogoSafeArea(unittest.TestCase):
         الصورة في split أو تحت النص. القياس: 7 تركيبات من 52 بتحتاج النقل."""
         project = config.load(FIXTURE)
         moved = []
-        orig = R.Renderer.draw_cta_elsewhere
-
-        def rec(self, *a, **k):
-            moved.append(self.fmt["id"])
-            return orig(self, *a, **k)
-
-        with mock.patch.object(R.Renderer, "draw_cta_elsewhere", rec):
-            for d in DESIGNS:
-                tpl = config.compose(project, design_of(d), ROOT)
-                book = R.FontBook(tpl["fonts"], ROOT / tpl["fonts_dir"])
-                for fmt in tpl["formats"]:
-                    rr = R.Renderer(tpl, fmt, book, tpl["assets"])
-                    rr.render()
+        for d in DESIGNS:
+            tpl = config.compose(project, design_of(d), ROOT)
+            book = R.FontBook(tpl["fonts"], ROOT / tpl["fonts_dir"])
+            for fmt in tpl["formats"]:
+                rr = R.Renderer(tpl, fmt, book, tpl["assets"])
+                rr.render()
+                if rr.report.get("cta_moved"):
+                    moved.append((d.parent.name, fmt["id"]))
         self.assertEqual(len(moved), 9, f"عدد التركيبات اللي الـCTA اتنقل فيها: {moved}")
 
     def test_logo_sits_in_the_same_corner_in_every_template_and_format(self):
@@ -285,6 +280,40 @@ class TestLogoSafeArea(unittest.TestCase):
             corners.setdefault(fmt["id"], set()).add((x, y))
         for fid, spots in corners.items():
             self.assertEqual(len(spots), 1, f"{fid}: أكتر من مكان للوجو {spots}")
+
+    def test_default_9x16_has_a_real_gap_above_the_cta(self):
+        """قرار المستخدم: المسافة بين السعر وزر واتساب في default 9x16 تزيد،
+        والزيادة من المساحة الفاضية — مش من الخط ولا من الزر."""
+        project = config.load(FIXTURE)
+        tpl = config.compose(project, config.load_design(), ROOT)
+        book = R.FontBook(tpl["fonts"], ROOT / tpl["fonts_dir"])
+        fmt = [f for f in tpl["formats"] if f["id"] == "9x16"][0]
+        blocks = []
+        orig = R.Renderer.one_block
+
+        def rec(self, draw, x, y, width, b, s, measure_only=False):
+            out = orig(self, draw, x, y, width, b, s, measure_only=measure_only)
+            if not measure_only:
+                blocks.append((b.get("type"), x - out[1], y, out[1], out[0], b.get("size")))
+            return out
+
+        with mock.patch.object(R.Renderer, "one_block", rec):
+            rr = R.Renderer(tpl, fmt, book, tpl["assets"])
+            rr.render()
+        cta = [b for b in blocks if b[0] == "cta"][-1]
+        gap = None
+        for b in blocks:
+            if b[0] == "cta" or b[3] <= 0:
+                continue
+            if b[1] < cta[1] + cta[3] and b[1] + b[3] > cta[1]:
+                g = cta[2] - (b[2] + b[4])
+                gap = g if gap is None else min(gap, g)
+        self.assertIsNotNone(gap)
+        self.assertGreaterEqual(gap, 24, f"فاصل الـCTA في default 9x16 بقى {gap}px")
+        L, T, Rt, B = rr.safe()
+        self.assertGreaterEqual(cta[2], T)
+        self.assertLessEqual(cta[2] + cta[4], B)
+        self.assertEqual(rr.report["scale"], ORIGINAL_SCALES[("default", "9x16")])
 
     def test_no_new_warnings_in_any_combination(self):
         for name, tpl, fmt, p in self._all():

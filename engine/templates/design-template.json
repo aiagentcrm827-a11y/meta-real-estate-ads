@@ -233,7 +233,10 @@
         "bg": "accent",
         "fg": "base",
         "radius_px": 8,
-        "pad_x": 1.1
+        "pad_x": 1.1,
+        "px_formats": {
+          "9x16": 24
+        }
       },
       {
         "type": "spacer",

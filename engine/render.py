@@ -568,14 +568,44 @@ class Renderer:
         L, T, Rt, B = self.safe()
         return img, (L, T, img.width, img.height)
 
-    def draw_cta_elsewhere(self, d, block, s, photo_box, ty1, width):
-        """الـCTA هو العنصر الوحيد اللي بيتحرك. مكانه على أرضية مضمونة جوه
-        المساحة الآمنة وفوق شريط «تصور فني»، فمفيش تداخل مع أي عنصر تاني.
+    def disclaimer_rect(self):
+        """مستطيل شريط «تصور فني» من غير رسم (نفس حساب draw_disclaimer)."""
+        if not self.t.get("content", {}).get("disclaimer"):
+            return None
+        txt = self.t["content"]["disclaimer"]
+        size = max(40 * (self.W / 1080.0), self.W * 0.037)
+        tw, tp, bt = self.shape.measure_line(txt, "detail", size)
+        pad = int(size * 0.4)
+        strip_h = int(bt - tp) + pad * 2
+        box = self.composition()[1]
+        if not box:
+            return None
+        x0, y0, x1, y1 = box
+        if self.fmt.get("layout") == "stacked_bottom":
+            side = int(self.W * float(self.t["rules"].get("side_margin", 0.10)))
+            sx1 = self.W - side
+            sy1 = y0 - int(self.H * 0.012)
+            sy0 = sy1 - strip_h
+        else:
+            _, _, _, sbottom = self.safe()
+            sx1 = x1 - int(self.W * 0.02)
+            sy1 = min(y1 - int(self.H * 0.02), sbottom)
+            sy0 = max(0, sy1 - strip_h)
+        sx0 = sx1 - tw - pad * 2
+        return (sx0, sy0, sx1, sy1)
+
+    def _place_cta(self, block, s, width, rects, ty0, ty1, photo_box):
+        """مكان الـCTA بعد ما خرج من عمود النص.
+
+        • split: على الصورة، فوق شريط «تصور فني».
+        • stacked: لو التصميم حدد مسافة للزر (px / px_formats) بيقف تحتها
+          مباشرة، والنص بيتزحزح لفوق في المساحة الفاضية لو محتاج — من غير
+          تصغير خط ولا زر. لو التصميم ماحدّدش، السلوك القديم زي ما هو.
         """
         L, T, Rt, B = self.safe()
         h_c, _w, _ = self.one_block(None, 0, 0, width, block, s, measure_only=True)
         gap = int(self.H * 0.015)
-        dis = getattr(self, "_disclaimer_box", None)
+        dis = self.disclaimer_rect()
         if self.fmt.get("layout") == "split" and photo_box:
             margin = int(self.W * 0.03)
             right = photo_box[2] - margin
@@ -586,22 +616,39 @@ class Renderer:
             y_c = limit - h_c - margin
             if y_c < T:
                 y_c = T
-            self.one_block(d, right, y_c, w_c, block, s)
-            return
-        # stacked: فوق الصورة (وفوق شريط «تصور فني») لو فيه مكان، وإلا فوق
-        # بداية عمود النص من تحت (واللوجو فوق النص مش بيتأثر)
+            return (right, y_c, w_c)
+        px = (block.get("px_formats") or {}).get(self.fmt["id"], block.get("px"))
+        if px is not None:
+            cta_gap = int(float(px) * (self.W / 1080.0) * s)
+            limit = dis[1] - gap if dis is not None else ty1
+            if photo_box:
+                limit = min(limit, photo_box[1] - int(self.H * 0.01))
+            drawn = [r for r in rects if r[3] > 0]
+            text_bottom = max((r[1] + r[2] for r in drawn), default=ty0)
+            need = cta_gap + h_c
+            room = limit - text_bottom
+            if room < need and rects:
+                shift = min(need - room, min(r[1] for r in rects) - ty0)
+                if shift > 0:
+                    for i, r in enumerate(rects):
+                        rects[i] = (r[0], r[1] - shift, r[2], r[3])
+                    text_bottom -= shift
+            y_c = text_bottom + cta_gap
+            if y_c + h_c > limit:
+                y_c = limit - h_c
+            return (Rt, max(ty0, y_c), width)
         if photo_box:
             limit = photo_box[1] - int(self.H * 0.01)
             if dis is not None:
                 limit = min(limit, dis[1] - gap)
             y_c = limit - h_c
             if y_c >= ty1:
-                self.one_block(d, Rt, y_c, width, block, s)
-                return
-        self.one_block(d, Rt, max(T, ty1 - h_c), width, block, s)
+                return (Rt, y_c, width)
+        return (Rt, max(T, ty1 - h_c), width)
 
     # ---- التكوين الكامل
-    def _place(self, top_blocks, bottom_blocks, width, s, ty0, avail, fid, group_gap):
+    def _place(self, top_blocks, bottom_blocks, width, s, ty0, avail, fid, group_gap,
+               photo_box=None, ty1=None):
         """يحسب مكان كل بلوك من غير رسم. بيرجّع (rects, cta_block, total).
 
         اللي بيتنازل عند الضيق: المسافة (spacer) الأول، وبعدها الـCTA بيتنقل.
@@ -647,7 +694,11 @@ class Renderer:
             h, w, _ = self.one_block(None, 0, 0, width, b, s, measure_only=True)
             rects.append((b, y, h, w))
             y += h
-        return rects, cta_block, total
+        cta_rect = None
+        if cta_block is not None:
+            cta_rect = self._place_cta(cta_block, s, width, rects, ty0, ty1, photo_box)
+            self.report["cta_moved"] = True
+        return rects, cta_block, cta_rect, total
 
     def _hits_logo(self, rects, tx1, logo_box):
         for (_b, y, h, w) in rects:
@@ -686,12 +737,13 @@ class Renderer:
         # 2) التوزيع: بندوّر الأول من غير حجز. لو النص لمس مكان اللوجو، بنحجز
         #    مساحته من الأول ونعيد التوزيع. اللوجو نفسه ما بيتحركش.
         group_gap = int(48 * (self.W / 1080.0) * s)
-        rects, cta_block, total = self._place(
-            top_blocks, bottom_blocks, width, s, ty0, ty1 - ty0, fid, group_gap)
+        rects, cta_block, cta_rect, total = self._place(
+            top_blocks, bottom_blocks, width, s, ty0, ty1 - ty0, fid, group_gap,
+            photo_box, ty1)
         if logo_box and self._hits_logo(rects, tx1, logo_box):
-            rects, cta_block, total = self._place(
+            rects, cta_block, cta_rect, total = self._place(
                 top_blocks, bottom_blocks, width, s, ty0 + reserve,
-                (ty1 - ty0) - reserve, fid, group_gap)
+                (ty1 - ty0) - reserve, fid, group_gap, photo_box, ty1)
 
         canvas = Image.new("RGB", (self.W, self.H), self.C["base"])
         d = ImageDraw.Draw(canvas)
@@ -713,8 +765,8 @@ class Renderer:
         if photo_box and self.t.get("content", {}).get("disclaimer"):
             self.draw_disclaimer(canvas, photo_box, d)
 
-        if cta_block is not None:
-            self.draw_cta_elsewhere(d, cta_block, s, photo_box, ty1, width)
+        if cta_block is not None and cta_rect is not None:
+            self.one_block(d, cta_rect[0], cta_rect[1], cta_rect[2], cta_block, s)
         if logo_img is not None:
             canvas.paste(logo_img, (logo_box[0], logo_box[1]), logo_img)
 
@@ -727,22 +779,11 @@ class Renderer:
         self.shape.num_role = "numbers"
         tw, tp, bt = self.shape.measure_line(txt, "detail", size)
         pad = int(size * 0.4)
-        strip_h = int(bt - tp) + pad * 2
-        x0, y0, x1, y1 = box
-        if self.fmt.get("layout") == "stacked_bottom":
-            # الصورة تحت في منطقة الريلز السفلية: البادج فوقها مباشرة، جوه المساحة الآمنة
-            side = int(self.W * float(self.t["rules"].get("side_margin", 0.10)))
-            sx1 = self.W - side
-            sy1 = y0 - int(self.H * 0.012)
-            sy0 = sy1 - strip_h
-        else:
-            # جوه الصورة عند الركن، ومن غير ما يعدّي خط الأمان السفلي
-            _, _, _, sbottom = self.safe()
-            sx1 = x1 - int(self.W * 0.02)
-            sy1 = min(y1 - int(self.H * 0.02), sbottom)
-            sy0 = max(0, sy1 - strip_h)
-        sx0 = sx1 - tw - pad * 2
-        self._disclaimer_box = (sx0, sy0, sx1, sy1)
+        rect = self.disclaimer_rect()
+        if rect is None:
+            return
+        sx0, sy0, sx1, sy1 = rect
+        self._disclaimer_box = rect
         d.rectangle([sx0, sy0, sx1, sy1], fill=self.C["base"])
         self.shape.draw_line(d, sx1 - pad, sy0 + pad - tp, txt, "detail", size, self.C["secondary"])
         self.report["lines"].append({"field": "disclaimer", "px": round(size, 1),
