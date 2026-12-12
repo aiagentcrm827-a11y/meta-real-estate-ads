@@ -173,10 +173,7 @@
         "size": 0.038,
         "color": "secondary",
         "num_role": "numbers_medium",
-        "leading": 0.5,
-        "skip_formats": [
-          "1x1"
-        ]
+        "leading": 0.5
       },
       {
         "type": "spacer",

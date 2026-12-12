@@ -249,7 +249,7 @@ class TestLogoSafeArea(unittest.TestCase):
                         outside.append((d.parent.name, fmt["id"], kind, field,
                                         (x, y, w, h), ("logo",) + tuple(logo)))
         self.assertEqual(combos, 52, f"عدد التركيبات اتغيّر: {combos}")
-        self.assertEqual(drawn, 471, f"عدد البلوكات المرسومة اتغيّر: {drawn}")
+        self.assertEqual(drawn, 472, f"عدد البلوكات المرسومة اتغيّر: {drawn}")
         self.assertEqual(outside, [], f"عناصر خرجت عن المساحة الآمنة أو تداخلت: {outside}")
 
     def test_cta_leaves_the_text_column_only_when_it_does_not_fit(self):

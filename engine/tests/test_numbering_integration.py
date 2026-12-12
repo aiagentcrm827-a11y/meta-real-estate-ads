@@ -607,7 +607,7 @@ class TestDrawnCoverageIsSavedAsTest(unittest.TestCase):
     EXPECTED_COUNTS = {
         "design-template": 12,
         "carousel-storytelling": 12,
-        "social-proof": 12,
+        "social-proof": 15,
         "architectural-showcase": 9,
         "bold-typography": 9,
         "feature-comparison": 17,
@@ -695,7 +695,7 @@ class TestDrawnCoverageIsSavedAsTest(unittest.TestCase):
             got[self._name(d)] = len(seen)
         self.assertEqual(got, self.EXPECTED_COUNTS,
                          f"عدد النصوص المرسومة اتغيّر: {got}")
-        self.assertEqual(sum(got.values()), 156, "الإجمالي مش 156")
+        self.assertEqual(sum(got.values()), 159, "الإجمالي مش 159")
 
     def test_every_drawn_text_is_covered_by_the_check(self):
         """كل نص اترسم لازم يكون من حقل بيستخدمه التصميم فعلًا، في المقاس ده."""
@@ -972,7 +972,7 @@ class TestBlockLiveDeadSnapshot(unittest.TestCase):
         "social-proof|top|2|headline_word|1x1,4x5,9x16,16x9",
         "social-proof|top|4|hero_number+hero_unit|1x1,4x5,9x16,16x9",
         "social-proof|bottom|1|offer+delivery|1x1,4x5,9x16,16x9",
-        "social-proof|bottom|3|price|4x5,9x16,16x9",
+        "social-proof|bottom|3|price|1x1,4x5,9x16,16x9",
         "social-proof|bottom|5|cta|1x1,4x5,9x16,16x9",
         "architectural-showcase|top|0|headline_word|1x1,4x5,9x16,16x9",
         "architectural-showcase|top|2|kicker|1x1,4x5,9x16,16x9",
