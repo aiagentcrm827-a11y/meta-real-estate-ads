@@ -268,3 +268,41 @@ def _report_md(manifest, rep, facts, story, ang) -> str:
     lines += [f"- {w}" for w in manifest["facts_warnings"]] or ["- لا يوجد"]
     lines += ["", rep.markdown(manifest["mode"])]
     return "\n".join(lines) + "\n"
+
+
+def remux(run_dir="out/creative", vo=None, keep_backup: bool = True) -> dict:
+    """يعيد تركيب الصوت على MP4 موجود من غير ما يعيد رندر الفيديو.
+
+    الاستخدام: أول ما يوصل تسجيل VO جاهز، بنستبدل المسار الصوتي بس.
+    """
+    import shutil
+    run_dir = Path(run_dir)
+    manifest_path = run_dir / "manifest.json"
+    if not manifest_path.exists():
+        raise SystemExit(f"مفيش manifest في {run_dir} — شغّل run الأول")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    stories = json.loads((run_dir / "storyboards.json").read_text(encoding="utf-8"))
+    audio = AUD.build(stories[0], run_dir / "audio", vo_file=vo)
+    results = {}
+    for fid, info in (manifest.get("video") or {}).items():
+        src = Path(info["path"])
+        if not src.exists():
+            continue
+        tmp = src.with_suffix(".remux.mp4")
+        cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+               "-i", str(src), "-i", audio["path"],
+               "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
+               "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+               "-t", f"{float(info['duration']):.3f}", "-movflags", "+faststart", str(tmp)]
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode != 0:
+            results[fid] = {"ok": False, "error": r.stderr.strip()[-300:]}
+            continue
+        if keep_backup:
+            shutil.copy2(src, src.with_suffix(".silent-backup.mp4"))
+        tmp.replace(src)
+        results[fid] = {"ok": True, "path": str(src), "size_bytes": src.stat().st_size}
+    manifest["audio"] = {k: v for k, v in audio.items() if k != "sfx_events"}
+    manifest["remux"] = {"vo": vo, "results": {k: v.get("ok") for k, v in results.items()}}
+    _dump(manifest_path, manifest)
+    return {"audio": manifest["audio"], "videos": results}

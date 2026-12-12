@@ -34,6 +34,10 @@ def main(argv=None):
     f = sub.add_parser("facts", help="حقائق المشروع فقط")
     f.add_argument("--project", required=True)
 
+    m = sub.add_parser("mux", help="إعادة تركيب صوت VO على MP4 موجود")
+    m.add_argument("--run", default="out/creative")
+    m.add_argument("--vo", required=True, help="ملف WAV فيه الصوت")
+
     d = sub.add_parser("demo", help="عينة كاملة من بيانات تجريبية")
     d.add_argument("--out", default="out/demo")
     d.add_argument("--formats", default="9x16,4x5,1x1")
@@ -59,6 +63,10 @@ def main(argv=None):
     if args.cmd == "facts":
         facts = Facts.load(args.project)
         print(facts.report_md())
+        return 0
+    if args.cmd == "mux":
+        out = pipeline.remux(args.run, args.vo)
+        print(json.dumps(out, ensure_ascii=False, indent=2)[:1500])
         return 0
     if args.cmd == "demo":
         m = DEMO.run(args.out, formats=tuple(x.strip() for x in args.formats.split(",")),
