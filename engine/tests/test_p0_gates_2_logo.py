@@ -173,16 +173,21 @@ class TestLogoSafeArea(unittest.TestCase):
         self.assertEqual(smallest[0], SMALLEST_LOGO, f"أصغر لوجو اتغيّر: {smallest}")
         self.assertEqual(len(sizes), 52)
 
-    def test_nine_by_sixteen_logo_moved_below_the_text_inside_the_safe_area(self):
-        """9x16: النص واخد العمود كله، فاللوجو نزل تحت النص وفوق الصورة، جوه الحد."""
+    def test_nine_by_sixteen_logo_stays_inside_the_safe_area(self):
+        """9x16: عمود النص ملآن، فاللوجو نزل تحت النص وفوق الصورة — جوه المساحة
+        الآمنة على المحورين، ومش أقل من 64px."""
         project = config.load(FIXTURE)
         tpl = config.compose(project, config.load_design(), ROOT)
         fmt = [f for f in tpl["formats"] if f["id"] == "9x16"][0]
         p = render_probe(tpl, fmt, tpl["assets"])
-        self.assertEqual(p["box"], (64, 1101, 108, 108))
+        x, y, w, h = p["box"]
         L, T, Rt, B = p["safe"]
-        self.assertGreaterEqual(p["box"][1], T)
-        self.assertLessEqual(p["box"][1] + p["box"][3], B)
+        self.assertEqual((x, y, w, h), (64, 1101, 108, 108))
+        self.assertGreaterEqual(x, L)
+        self.assertGreaterEqual(y, T)
+        self.assertLessEqual(x + w, Rt)
+        self.assertLessEqual(y + h, B)
+        self.assertGreaterEqual(min(w, h), LOGO_MIN)
 
     def test_text_keeps_its_original_size_in_the_11_fixed_combinations(self):
         """قرار المستخدم: النص ما بيصغرش عشان اللوجو — الحل في التوزيع."""
@@ -199,33 +204,64 @@ class TestLogoSafeArea(unittest.TestCase):
                     rr.render()
                     self.assertAlmostEqual(rr.report["scale"], ORIGINAL_SCALES[key], places=2)
 
-    def test_text_overflow_is_the_known_cost_of_keeping_original_sizes(self):
-        """قرار المستخدم: النص بحجمه الأصلي. النتيجة: 9 تركيبات نصها أطول من
-        صندوق المساحة الآمنة بـ13–52px. الاختبار بيثبّت العدد والمقدار."""
+    def test_no_element_crosses_the_safe_area_in_the_52_combinations(self):
+        """صفر تجاوز في الـ52: كل بلوك مرسوم جوه المستطيل الآمن على المحورين
+        (x و y)، مش على المحور الرأسي بس. الأعداد مثبّتة من القياس."""
         project = config.load(FIXTURE)
-        over = []
+        combos = 0
+        drawn = 0
+        outside = []
         for d in DESIGNS:
             tpl = config.compose(project, design_of(d), ROOT)
             book = R.FontBook(tpl["fonts"], ROOT / tpl["fonts_dir"])
             for fmt in tpl["formats"]:
+                combos += 1
                 blocks = []
                 orig = R.Renderer.one_block
 
                 def rec(self, draw, x, y, width, b, s, measure_only=False):
                     out = orig(self, draw, x, y, width, b, s, measure_only=measure_only)
                     if not measure_only:
-                        blocks.append((y, out[0]))
+                        blocks.append((x - width, y, width, out[0], b.get("type"), b.get("field")))
                     return out
 
                 with mock.patch.object(R.Renderer, "one_block", rec):
                     rr = R.Renderer(tpl, fmt, book, tpl["assets"])
                     rr.render()
-                tb, _pb = rr.composition()
-                bottom = max((y + h for y, h in blocks), default=0)
-                if bottom > tb[3]:
-                    over.append((bottom - tb[3], d.parent.name, fmt["id"]))
-        self.assertEqual(len(over), 9, f"عدد التركيبات اللي نصها أطول من الصندوق اتغيّر: {over}")
-        self.assertLessEqual(max(o[0] for o in over), 52)
+                L, T, Rt, B = rr.safe()
+                dis = getattr(rr, "_disclaimer_box", None)
+                for (x, y, w, h, kind, field) in blocks:
+                    drawn += 1
+                    if x < L - 0.5 or y < T - 0.5 or x + w > Rt + 0.5 or y + h > B + 0.5:
+                        outside.append((d.parent.name, fmt["id"], kind, field,
+                                        (x, y, w, h), (L, T, Rt, B)))
+                    # مفيش تداخل مع شريط «تصور فني» (تقاطع مستطيلين)
+                    if dis and x < dis[2] and x + w > dis[0] and y < dis[3] and y + h > dis[1]:
+                        outside.append((d.parent.name, fmt["id"], kind, field,
+                                        (x, y, w, h), ("disclaimer",) + tuple(dis)))
+        self.assertEqual(combos, 52, f"عدد التركيبات اتغيّر: {combos}")
+        self.assertEqual(drawn, 456, f"عدد البلوكات المرسومة اتغيّر: {drawn}")
+        self.assertEqual(outside, [], f"عناصر خرجت عن المساحة الآمنة أو تداخلت: {outside}")
+
+    def test_cta_leaves_the_text_column_only_when_it_does_not_fit(self):
+        """قرار المستخدم: مساحة الـCTA بتتحجز، ولو مفيش مكان الـCTA ينزل على
+        الصورة في split أو تحت النص. القياس: 7 تركيبات من 52 بتحتاج النقل."""
+        project = config.load(FIXTURE)
+        moved = []
+        orig = R.Renderer.draw_cta_elsewhere
+
+        def rec(self, *a, **k):
+            moved.append(self.fmt["id"])
+            return orig(self, *a, **k)
+
+        with mock.patch.object(R.Renderer, "draw_cta_elsewhere", rec):
+            for d in DESIGNS:
+                tpl = config.compose(project, design_of(d), ROOT)
+                book = R.FontBook(tpl["fonts"], ROOT / tpl["fonts_dir"])
+                for fmt in tpl["formats"]:
+                    rr = R.Renderer(tpl, fmt, book, tpl["assets"])
+                    rr.render()
+        self.assertEqual(len(moved), 7, f"عدد التركيبات اللي الـCTA اتنقل فيها: {moved}")
 
     def test_no_new_warnings_in_any_combination(self):
         for name, tpl, fmt, p in self._all():

@@ -560,6 +560,39 @@ class Renderer:
             return None, 0
         return self._logo_scaled(lg, max_w, max_h)
 
+    def draw_cta_elsewhere(self, d, block, s, photo_box, ty1, width):
+        """الـCTA لما عمود النص ملآن: على الصورة في split، أو تحت النص.
+
+        بيدور على أرضية (limit) مضمونة: جوه المساحة الآمنة، وفوق شريط
+        «تصور فني» لو موجود، عشان مفيش تداخل بين العناصر.
+        """
+        L, T, Rt, B = self.safe()
+        h_c, _w, _ = self.one_block(None, 0, 0, width, block, s, measure_only=True)
+        gap = int(self.H * 0.015)
+        dis = getattr(self, "_disclaimer_box", None)
+        if self.fmt.get("layout") == "split" and photo_box:
+            margin = int(self.W * 0.03)
+            right = photo_box[2] - margin
+            w_c = max(int(self.W * 0.18), right - L)
+            limit = min(B, photo_box[3])
+            if dis is not None:
+                limit = min(limit, dis[1] - gap)
+            y_c = limit - h_c - margin
+            if y_c < T:
+                y_c = T
+            self.one_block(d, right, y_c, w_c, block, s)
+            return
+        # stacked_bottom: تحت صندوق النص وفوق الصورة (وفوق شريط «تصور فني»)
+        if photo_box:
+            limit = photo_box[1] - int(self.H * 0.01)
+            if dis is not None:
+                limit = min(limit, dis[1] - gap)
+            y_c = limit - h_c
+            if y_c >= ty1:
+                self.one_block(d, Rt, y_c, width, block, s)
+                return
+        self.one_block(d, Rt, max(T, ty1 - h_c), width, block, s)
+
     def logo_alt_spot(self, ty0, ty1, total, photo_box):
         """مكان اللوجو لما عمود النص ملآن: جوه المساحة الآمنة برضه.
 
@@ -628,13 +661,32 @@ class Renderer:
         else:
             self.warnings.append("النص مش داخل في المساحة الآمنة حتى بأصغر تكبير — قلّل سطور أو صغّر المقاسات.")
 
-        # 2) الفاصل بين المجموعتين بيتقلّص لو مش فاضل مكان، عشان النص ما يخرجش
-        #    بره المساحة الآمنة (ده كان بيحصل بـ52px في 9 تركيبات).
+        # 2) الفاصل بين المجموعتين بيفضل زي التصميم. لو مش فاضل مكان، اللي
+        #    بيتنازل هو المسافة (spacer) أو الـCTA — مش النص ولا اللوجو.
         th = self.block_height(top_blocks, width, s)
         bh_total = self.block_height(bottom_blocks, width, s)
-        room = (ty1 - ty0) - th - bh_total - int(self.H * 0.02)
-        group_gap = max(0, min(int(48 * (self.W / 1080.0) * s), room))
+        group_gap = int(48 * (self.W / 1080.0) * s)
         total = th + bh_total + group_gap
+        # 2ب) لو لسه فيه تجاوز: المسافة (spacer) بتتقلّص هي، مش أي بلوك نص
+        avail = ty1 - ty0
+        if total > avail and bottom_blocks and bottom_blocks[-1].get("type") == "spacer":
+            over = total - avail
+            sp = dict(bottom_blocks[-1])
+            base_h = self.block_height([sp], width, s)
+            px = (sp.get("px_formats") or {}).get(fid, sp.get("px"))
+            if px is None:
+                px = float(sp.get("size", 0.02)) * self.W * s / ((self.W / 1080.0) * s)
+            new_px = max(0.0, float(px) - over / ((self.W / 1080.0) * s))
+            sp["px"] = round(new_px, 2)
+            bottom_blocks[-1] = sp
+            bh_total = self.block_height(bottom_blocks, width, s)
+            total = th + bh_total + group_gap
+        # 2ج) لسه فيه تجاوز والآخر CTA: بيتنقل على الصورة (split) أو تحت النص
+        cta_block = None
+        if total > avail and bottom_blocks and bottom_blocks[-1].get("type") == "cta":
+            cta_block = bottom_blocks.pop()
+            bh_total = self.block_height(bottom_blocks, width, s)
+            total = th + bh_total + group_gap
         # 3) اللوجو: مكانه في عمود النص لو فاضي، وإلا مكان بديل جوه المساحة الآمنة
         free = max(0, (ty1 - ty0) - total)
         logo_img, logo_h = self.prepare_logo(free)
@@ -656,17 +708,7 @@ class Renderer:
                                 fill=self.C["accent"] if self.t.get("assets", {}).get("spine") == "accent"
                                 else self.C["rule"])
 
-        # الكتلة كلها متوسطة رأسيا جوه المساحة الآمنة، بفاصل ثابت بين المجموعتين
-        th = self.block_height(top_blocks, width, s)
-        bh_total = self.block_height(bottom_blocks, width, s)
-        group_gap = int(48 * (self.W / 1080.0) * s)
-        total = th + bh_total + group_gap
-        # P0-2: اللوجو جوه المساحة الآمنة لو فيه مساحة فاضية فوق النص.
-        # لو مفيش، بيرجع فوق النص (مكانه القديم) بدل ما نصغّر النص أو نقصّه.
-        free = max(0, ty1 - ty0 - total)
-        logo_img, logo_h = self.prepare_logo(free)
-        logo_gap = int(self.H * 0.01) if logo_h else 0
-        text_top = ty0 + (logo_h + logo_gap if logo_h else 0)
+        # الكتلة كلها متوسطة رأسيا جوه المساحة الآمنة، بالفاصل المحسوب فوق
         y = text_top + max(0, (ty1 - text_top - total) // 2)
         for b in top_blocks:
             h, w, _ = self.one_block(d, tx1, y, width, b, s)
@@ -679,6 +721,8 @@ class Renderer:
         if photo_box and self.t.get("content", {}).get("disclaimer"):
             self.draw_disclaimer(canvas, photo_box, d)
 
+        if cta_block is not None:
+            self.draw_cta_elsewhere(d, cta_block, s, photo_box, ty1, width)
         if logo_img is not None:
             canvas.paste(logo_img, (tx0, ty0), logo_img)
         else:
@@ -711,6 +755,7 @@ class Renderer:
             sy1 = min(y1 - int(self.H * 0.02), sbottom)
             sy0 = max(0, sy1 - strip_h)
         sx0 = sx1 - tw - pad * 2
+        self._disclaimer_box = (sx0, sy0, sx1, sy1)
         d.rectangle([sx0, sy0, sx1, sy1], fill=self.C["base"])
         self.shape.draw_line(d, sx1 - pad, sy0 + pad - tp, txt, "detail", size, self.C["secondary"])
         self.report["lines"].append({"field": "disclaimer", "px": round(size, 1),
