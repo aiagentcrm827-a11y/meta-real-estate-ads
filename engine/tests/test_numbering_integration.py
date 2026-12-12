@@ -592,18 +592,18 @@ class TestDrawnCoverageIsSavedAsTest(unittest.TestCase):
     # العدد المتوقع لكل تصميم على حدة — أي تغيير في التغطية بيفشل الاختبار
     EXPECTED_COUNTS = {
         "design-template": 12,
-        "carousel-storytelling": 10,
-        "social-proof": 10,
+        "carousel-storytelling": 12,
+        "social-proof": 12,
         "architectural-showcase": 9,
         "bold-typography": 9,
-        "feature-comparison": 15,
-        "hero-number": 10,
+        "feature-comparison": 17,
+        "hero-number": 12,
         "location-focus": 11,
-        "minimal-luxury": 6,
-        "price-focus": 6,
-        "lifestyle-marketing": 8,
-        "full-image-creative": 8,
-        "payment-plan-focus": 12,
+        "minimal-luxury": 10,
+        "price-focus": 12,
+        "lifestyle-marketing": 14,
+        "full-image-creative": 12,
+        "payment-plan-focus": 14,
     }
 
     @staticmethod
@@ -648,6 +648,10 @@ class TestDrawnCoverageIsSavedAsTest(unittest.TestCase):
                 for key in ("text", "unit_text"):
                     if isinstance(blk.get(key), str):
                         allowed |= set(blk[key].split())
+                # P0-3: نص الوحدة ممكن يتستبدل لكل مقاس (م² في الأعمدة الضيقة)
+                ut = (blk.get("unit_text_formats") or {}).get(fmt["id"])
+                if isinstance(ut, str):
+                    allowed |= set(ut.split())
                 for field in self._declared_fields(blk):
                     declared.add(field)
                     value = tpl["content"].get(field, "")
@@ -677,7 +681,7 @@ class TestDrawnCoverageIsSavedAsTest(unittest.TestCase):
             got[self._name(d)] = len(seen)
         self.assertEqual(got, self.EXPECTED_COUNTS,
                          f"عدد النصوص المرسومة اتغيّر: {got}")
-        self.assertEqual(sum(got.values()), 126, "الإجمالي مش 126")
+        self.assertEqual(sum(got.values()), 156, "الإجمالي مش 156")
 
     def test_every_drawn_text_is_covered_by_the_check(self):
         """كل نص اترسم لازم يكون من حقل بيستخدمه التصميم فعلًا، في المقاس ده."""
@@ -776,8 +780,9 @@ class TestDrawnCoverageIsSavedAsTest(unittest.TestCase):
 
     def test_row_field_catalogue_is_complete(self):
         """كل حقل بيستخدمه أي بلوك row لازم يكون معروف ومغطى."""
-        expected = {"brand", "phone", "hero_number", "offer",
-                    "installment", "delivery", "price"}
+        # hero_number خرج من كتالوج الـrow في P0-3: بقى بيتجمع مع وحدته
+        # في بلوك hero واحد (carousel-storytelling) فمش بيترسم كسطر row.
+        expected = {"brand", "phone", "offer", "installment", "delivery", "price"}
         found = set()
         for d in self._designs():
             design = json.loads(d.read_text(encoding="utf-8"))
@@ -890,6 +895,9 @@ class TestRequiredFieldsPerDesign(unittest.TestCase):
                             continue
                         for field in self._declared(blk):
                             value = tpl["content"].get(field, "")
+                            if field == blk.get("unit_field"):
+                                value = ((blk.get("unit_text_formats") or {}).get(fmt["id"])
+                                         or blk.get("unit_text") or value)
                             if not value:
                                 continue
                             for word in value.split():
@@ -937,19 +945,18 @@ class TestBlockLiveDeadSnapshot(unittest.TestCase):
     BLOCK_SNAPSHOT = [
         "design-template|top|0|kicker|4x5,9x16",
         "design-template|top|2|headline_word|1x1,4x5,9x16,16x9",
-        "design-template|top|4|hero_number|1x1,4x5,9x16,16x9",
-        "design-template|top|6|hero_unit|1x1,4x5,9x16",
+        "design-template|top|4|hero_number+hero_unit|1x1,4x5,9x16,16x9",
         "design-template|bottom|2|offer+installment|1x1,4x5,9x16,16x9",
         "design-template|bottom|3|delivery+price|4x5,9x16",
         "design-template|bottom|5|cta|1x1,4x5,9x16,16x9",
         "design-template|bottom|7|brand+phone|DEAD",
         "carousel-storytelling|top|0|headline_word|1x1,4x5,9x16,16x9",
-        "carousel-storytelling|top|2|hero_number|1x1,4x5,9x16,16x9",
+        "carousel-storytelling|top|2|hero_number+hero_unit|1x1,4x5,9x16,16x9",
         "carousel-storytelling|bottom|1|kicker|1x1,4x5,9x16,16x9",
         "carousel-storytelling|bottom|3|offer|1x1,4x5,9x16,16x9",
         "carousel-storytelling|bottom|5|cta|1x1,4x5,9x16,16x9",
         "social-proof|top|2|headline_word|1x1,4x5,9x16,16x9",
-        "social-proof|top|4|hero_number|1x1,4x5,9x16,16x9",
+        "social-proof|top|4|hero_number+hero_unit|1x1,4x5,9x16,16x9",
         "social-proof|bottom|1|offer+delivery|1x1,4x5,9x16,16x9",
         "social-proof|bottom|3|price|4x5,9x16,16x9",
         "social-proof|bottom|5|cta|1x1,4x5,9x16,16x9",
@@ -962,12 +969,12 @@ class TestBlockLiveDeadSnapshot(unittest.TestCase):
         "bold-typography|bottom|3|cta|1x1,4x5,9x16,16x9",
         "feature-comparison|top|0|kicker|4x5,9x16,16x9",
         "feature-comparison|top|2|headline_word|1x1,4x5,9x16,16x9",
-        "feature-comparison|top|6|hero_number|1x1,4x5,9x16,16x9",
+        "feature-comparison|top|6|hero_number+hero_unit|1x1,4x5,9x16,16x9",
         "feature-comparison|bottom|1|offer+installment|1x1,4x5,9x16,16x9",
         "feature-comparison|bottom|3|delivery+price|1x1,4x5,9x16,16x9",
         "feature-comparison|bottom|5|cta|1x1,4x5,9x16,16x9",
         "hero-number|top|0|kicker|4x5,9x16,16x9",
-        "hero-number|top|2|hero_number|1x1,4x5,9x16,16x9",
+        "hero-number|top|2|hero_number+hero_unit|1x1,4x5,9x16,16x9",
         "hero-number|top|4|headline_word|1x1,4x5,9x16,16x9",
         "hero-number|bottom|2|offer+installment|1x1,4x5,9x16,16x9",
         "hero-number|bottom|4|cta|1x1,4x5,9x16,16x9",
@@ -976,25 +983,27 @@ class TestBlockLiveDeadSnapshot(unittest.TestCase):
         "location-focus|bottom|1|offer+delivery|1x1,4x5,9x16,16x9",
         "location-focus|bottom|3|cta|1x1,4x5,9x16,16x9",
         "minimal-luxury|top|0|headline_word|1x1,4x5,9x16,16x9",
-        "minimal-luxury|top|2|hero_number|1x1,4x5,9x16,16x9",
-        "minimal-luxury|bottom|1|cta|1x1,4x5,9x16,16x9",
+        "minimal-luxury|top|2|hero_number+hero_unit|1x1,4x5,9x16,16x9",
+        "minimal-luxury|bottom|1|price|1x1,4x5,9x16,16x9",
+        "minimal-luxury|bottom|3|cta|1x1,4x5,9x16,16x9",
         "price-focus|top|0|kicker|4x5,9x16,16x9",
         "price-focus|top|2|headline_word|1x1,4x5,9x16,16x9",
-        "price-focus|bottom|0|hero_number|1x1,4x5,9x16,16x9",
-        "price-focus|bottom|2|offer+delivery|4x5,9x16,16x9",
+        "price-focus|bottom|0|hero_number+hero_unit|1x1,4x5,9x16,16x9",
+        "price-focus|bottom|2|offer+delivery|1x1,4x5,9x16,16x9",
         "price-focus|bottom|4|cta|1x1,4x5,9x16,16x9",
         "lifestyle-marketing|top|0|kicker|1x1,4x5,9x16,16x9",
         "lifestyle-marketing|top|2|headline_word|1x1,4x5,9x16,16x9",
-        "lifestyle-marketing|bottom|1|hero_number|1x1,4x5,9x16,16x9",
-        "lifestyle-marketing|bottom|3|offer+installment|4x5,9x16,16x9",
+        "lifestyle-marketing|bottom|1|hero_number+hero_unit|1x1,4x5,9x16,16x9",
+        "lifestyle-marketing|bottom|3|offer+installment|1x1,4x5,9x16,16x9",
         "lifestyle-marketing|bottom|7|cta|1x1,4x5,9x16,16x9",
         "full-image-creative|top|0|headline_word|1x1,4x5,9x16,16x9",
-        "full-image-creative|top|4|hero_number|1x1,4x5,9x16,16x9",
+        "full-image-creative|top|4|hero_number+hero_unit|1x1,4x5,9x16,16x9",
         "full-image-creative|bottom|1|kicker|1x1,4x5,9x16,16x9",
-        "full-image-creative|bottom|3|cta|1x1,4x5,9x16,16x9",
+        "full-image-creative|bottom|3|price|1x1,4x5,9x16,16x9",
+        "full-image-creative|bottom|5|cta|1x1,4x5,9x16,16x9",
         "payment-plan-focus|top|0|kicker|1x1,4x5,9x16,16x9",
         "payment-plan-focus|top|2|headline_word|1x1,4x5,9x16,16x9",
-        "payment-plan-focus|bottom|0|hero_number|1x1,4x5,9x16,16x9",
+        "payment-plan-focus|bottom|0|hero_number+hero_unit|1x1,4x5,9x16,16x9",
         "payment-plan-focus|bottom|2|offer+installment|1x1,4x5,9x16,16x9",
         "payment-plan-focus|bottom|4|cta|1x1,4x5,9x16,16x9",
     ]
@@ -1083,6 +1092,7 @@ class TestBlockInventory(unittest.TestCase):
         "location-focus|bottom|2|spacer",
         "minimal-luxury|top|1|spacer",
         "minimal-luxury|bottom|0|spacer",
+        "minimal-luxury|bottom|2|spacer",
         "price-focus|top|1|spacer",
         "price-focus|bottom|1|spacer",
         "price-focus|bottom|3|spacer",
@@ -1097,6 +1107,7 @@ class TestBlockInventory(unittest.TestCase):
         "full-image-creative|top|3|spacer",
         "full-image-creative|bottom|0|spacer",
         "full-image-creative|bottom|2|spacer",
+        "full-image-creative|bottom|4|spacer",
         "payment-plan-focus|top|1|spacer",
         "payment-plan-focus|bottom|1|spacer",
         "payment-plan-focus|bottom|3|spacer",
@@ -1137,10 +1148,10 @@ class TestBlockInventory(unittest.TestCase):
         with_fields, without = self._inventory()
         snapshot_keys = [b.rsplit("|", 2)[0] for b in
                          TestBlockLiveDeadSnapshot.BLOCK_SNAPSHOT]
-        # 62 بلوك بحقول + 56 بلوك بدون حقول = 118 بلوك
-        self.assertEqual(len(with_fields), 62)
-        self.assertEqual(len(without), 56)
-        self.assertEqual(len(with_fields) + len(without), 118)
+        # 63 بلوك بحقول + 58 بلوك بدون حقول = 121 بلوك
+        self.assertEqual(len(with_fields), 63)
+        self.assertEqual(len(without), 58)
+        self.assertEqual(len(with_fields) + len(without), 121)
         self.assertEqual(sorted(with_fields), sorted(snapshot_keys),
                          "فيه بلوك بحقول بره اللقطة")
         self.assertEqual(without, self.NO_FIELD_BLOCKS,

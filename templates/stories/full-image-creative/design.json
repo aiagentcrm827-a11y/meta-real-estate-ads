@@ -135,15 +135,26 @@
         "type": "hero",
         "field": "hero_number",
         "size": 0.12,
-        "unit_inline": false,
+        "unit_inline": true,
         "color": "secondary",
-        "unit_color": "secondary"
+        "unit_color": "secondary",
+        "unit_field": "hero_unit",
+        "unit_scale": 0.32,
+        "unit_gap": 0.1,
+        "unit_text_formats": {
+          "1x1": "م²",
+          "4x5": "م²"
+        }
       }
     ],
     "bottom": [
       {
         "type": "spacer",
-        "px": 24
+        "px": 24,
+        "px_formats": {
+          "9x16": 0,
+          "16x9": 0
+        }
       },
       {
         "type": "line",
@@ -155,7 +166,30 @@
       },
       {
         "type": "spacer",
-        "px": 26
+        "px": 26,
+        "px_formats": {
+          "9x16": 2,
+          "16x9": 2
+        }
+      },
+      {
+        "type": "row",
+        "fields": [
+          "price"
+        ],
+        "role": "detail",
+        "size": 0.038,
+        "color": "secondary",
+        "num_role": "numbers_medium",
+        "leading": 0.5
+      },
+      {
+        "type": "spacer",
+        "px": 18,
+        "px_formats": {
+          "9x16": 6,
+          "16x9": 6
+        }
       },
       {
         "type": "cta",

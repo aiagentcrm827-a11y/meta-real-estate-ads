@@ -249,7 +249,7 @@ class TestLogoSafeArea(unittest.TestCase):
                         outside.append((d.parent.name, fmt["id"], kind, field,
                                         (x, y, w, h), ("logo",) + tuple(logo)))
         self.assertEqual(combos, 52, f"عدد التركيبات اتغيّر: {combos}")
-        self.assertEqual(drawn, 455, f"عدد البلوكات المرسومة اتغيّر: {drawn}")
+        self.assertEqual(drawn, 471, f"عدد البلوكات المرسومة اتغيّر: {drawn}")
         self.assertEqual(outside, [], f"عناصر خرجت عن المساحة الآمنة أو تداخلت: {outside}")
 
     def test_cta_leaves_the_text_column_only_when_it_does_not_fit(self):
@@ -265,7 +265,7 @@ class TestLogoSafeArea(unittest.TestCase):
                 rr.render()
                 if rr.report.get("cta_moved"):
                     moved.append((d.parent.name, fmt["id"]))
-        self.assertEqual(len(moved), 9, f"عدد التركيبات اللي الـCTA اتنقل فيها: {moved}")
+        self.assertEqual(len(moved), 7, f"عدد التركيبات اللي الـCTA اتنقل فيها: {moved}")
 
     def test_logo_sits_in_the_same_corner_in_every_template_and_format(self):
         """قرار المستخدم: مكان واحد ثابت للوجو في كل القوالب والفورمات، وما

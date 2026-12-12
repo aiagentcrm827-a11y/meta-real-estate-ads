@@ -152,7 +152,10 @@
         "size": 0.09,
         "unit_inline": true,
         "color": "secondary",
-        "unit_color": "secondary"
+        "unit_color": "secondary",
+        "unit_field": "hero_unit",
+        "unit_scale": 0.42,
+        "unit_gap": 0.1
       }
     ],
     "bottom": [

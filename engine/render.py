@@ -378,13 +378,16 @@ class Renderer:
 
         if kind == "hero":
             num = b.get("text") or self.t["content"].get(b["field"], "")
-            unit = b.get("unit_text") or self.t["content"].get(b.get("unit_field", ""), "")
+            unit = ((b.get("unit_text_formats") or {}).get(self.fmt["id"])
+                    or b.get("unit_text")
+                    or self.t["content"].get(b.get("unit_field", ""), ""))
+            nrole = b.get("num_role") or "numbers"
             nsize = size
-            nw, ntp, nbt = self.shape.measure_line(num, "numbers", nsize)
+            nw, ntp, nbt = self.shape.measure_line(num, nrole, nsize)
             # يصغّر الرقم لو أعرض من العمود
             while nw > width and nsize > 10:
                 nsize *= 0.97
-                nw, ntp, nbt = self.shape.measure_line(num, "numbers", nsize)
+                nw, ntp, nbt = self.shape.measure_line(num, nrole, nsize)
             urole = b.get("unit_role", "detail")
             us = nsize * float(b.get("unit_scale", 0.30))
             inline = bool(b.get("unit_inline"))
@@ -394,26 +397,28 @@ class Renderer:
                 tot = nw + ugap + uw
                 while tot > width and nsize > 10:
                     nsize *= 0.97
-                    nw, ntp, nbt = self.shape.measure_line(num, "numbers", nsize)
+                    nw, ntp, nbt = self.shape.measure_line(num, nrole, nsize)
                     us = nsize * float(b.get("unit_scale", 0.30))
                     uw, utp, ubt = self.shape.measure_line(unit, urole, us)
                     tot = nw + ugap + uw
                 h = int(max(nbt - ntp, ubt - utp))
                 if not measure_only:
-                    ux = self.shape.draw_line(d, x_right, y - utp, unit, urole, us,
-                                              self.C.get(b.get("unit_color", "accent"), self.C["accent"]))
-                    self.shape.draw_line(d, ux - ugap, y - ntp, num, "numbers", nsize, color)
+                    # الرقم على حرف بداية القراءة (يمين) والوحدة على شماله:
+                    # «150 متر مربع» — مش العكس.
+                    nx = self.shape.draw_line(d, x_right, y - ntp, num, nrole, nsize, color)
+                    self.shape.draw_line(d, nx - ugap, y - utp, unit, urole, us,
+                                         self.C.get(b.get("unit_color", "accent"), self.C["accent"]))
             else:
                 h = int((nbt - ntp) + (ubt - utp) + us * 0.35)
                 if not measure_only:
-                    self.shape.draw_line(d, x_right, y - ntp, num, "numbers", nsize, color)
+                    self.shape.draw_line(d, x_right, y - ntp, num, nrole, nsize, color)
                     if unit:
                         uy = y + int(nbt - ntp) + int(us * 0.35)
                         self.shape.draw_line(d, x_right, uy - utp, unit, urole, us,
                                              self.C.get(b.get("unit_color", "accent"), self.C["accent"]))
             if not measure_only:
                 self.report["lines"].append(
-                    {"field": b.get("field", ""), "px": round(nsize, 1), "role": "numbers",
+                    {"field": b.get("field", ""), "px": round(nsize, 1), "role": nrole,
                      "chars": len(num)})
                 if unit:
                     self.report["lines"].append(

@@ -89,7 +89,7 @@
         "safe_margin_top": 0.14,
         "safe_margin_bottom": 0.35,
         "side_margin": 0.06,
-        "size_max": 1.28
+        "size_max": 1.08
       }
     },
     {
@@ -103,7 +103,7 @@
         "safe_margin_top": 0.1,
         "safe_margin_bottom": 0.1,
         "side_margin": 0.08,
-        "size_max": 1.05
+        "size_max": 0.85
       }
     }
   ],
@@ -148,9 +148,12 @@
         "type": "hero",
         "field": "hero_number",
         "size": 0.148,
-        "unit_inline": false,
+        "unit_inline": true,
         "color": "secondary",
-        "unit_color": "secondary"
+        "unit_color": "secondary",
+        "unit_field": "hero_unit",
+        "unit_scale": 0.3,
+        "unit_gap": 0.1
       },
       {
         "type": "spacer",
@@ -158,17 +161,6 @@
         "px_formats": {
           "9x16": 9
         }
-      },
-      {
-        "type": "line",
-        "field": "hero_unit",
-        "role": "headline",
-        "size": 0.042,
-        "color": "secondary",
-        "leading": 0.2,
-        "skip_formats": [
-          "16x9"
-        ]
       }
     ],
     "bottom": [

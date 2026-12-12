@@ -103,7 +103,7 @@
         "safe_margin_top": 0.1,
         "safe_margin_bottom": 0.1,
         "side_margin": 0.08,
-        "size_max": 0.92
+        "size_max": 0.86
       }
     }
   ],
@@ -138,7 +138,10 @@
         "size": 0.15,
         "unit_inline": true,
         "color": "secondary",
-        "unit_color": "secondary"
+        "unit_color": "secondary",
+        "unit_field": "hero_unit",
+        "unit_scale": 0.3,
+        "unit_gap": 0.1
       },
       {
         "type": "spacer",

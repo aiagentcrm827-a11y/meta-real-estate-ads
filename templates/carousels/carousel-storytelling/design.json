@@ -123,15 +123,15 @@
         "px": 20
       },
       {
-        "type": "row",
-        "fields": [
-          "hero_number"
-        ],
-        "role": "detail",
+        "type": "hero",
+        "field": "hero_number",
         "size": 0.046,
-        "color": "secondary",
         "num_role": "numbers_medium",
-        "leading": 0.5
+        "unit_field": "hero_unit",
+        "unit_inline": true,
+        "unit_scale": 0.805,
+        "unit_gap": 0.1,
+        "unit_color": "secondary"
       }
     ],
     "bottom": [
