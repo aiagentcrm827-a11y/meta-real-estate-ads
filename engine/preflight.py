@@ -80,7 +80,21 @@ def run(project_path, design_path=None, out_dir="out", preview=False, formats=No
                                           encoding="utf-8")
         return 2, summary
 
-    tpl = config.compose(project, design)
+    # P0-2: compose ممكن يرفض بيانات (رقم عربي، مسافات، نظام أرقام غلط).
+    # الرفض ده لازم يبقى منع واضح بكود 2 ورسالة، مش traceback.
+    try:
+        tpl = config.compose(project, design)
+    except (ValueError, SystemExit) as e:
+        summary["blocked"] = True
+        summary["compose_error"] = f"{type(e).__name__}: {e}"
+        summary["validator"]["checks"].append({
+            "id": "compose", "check": "تركيب القالب", "status": "fail",
+            "detail": str(e), "how": "config.compose"})
+        summary["validator"]["production_ready"] = False
+        summary["validator"]["counts"]["fail"] = summary["validator"]["counts"].get("fail", 0) + 1
+        (out / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2),
+                                          encoding="utf-8")
+        return 2, summary
     if fonts_dir:
         tpl["fonts_dir"] = fonts_dir
     fdir = Path(tpl["fonts_dir"])

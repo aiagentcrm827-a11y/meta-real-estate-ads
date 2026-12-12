@@ -127,9 +127,10 @@ def validate(project, design=None, root=None):
     # 4 — اللوجو (مكانه brand.logo، وبنقبل assets.logo كاحتياطي)
     logo = config.get(project, "brand.logo") or assets.get("logo")
     l_ok = _asset_exists(logo)
-    rep.add("logo", "وجود اللوجو", "pass" if l_ok else "warn",
-            str(logo) if l_ok else "مفيش لوجو — التصميم هيتصدّر من غير علامة",
-            "Path.exists على brand.logo من جذر المستودع")
+    # P0-2: اللوجو جزء من الإعلان — غيابه بيمنع الإنتاج، مش تحذير بيتعدّى
+    rep.add("logo", "وجود اللوجو", "pass" if l_ok else "fail",
+            str(logo) if l_ok else f"مفيش لوجو — الإنتاج ممنوع: {logo or 'brand.logo و assets.logo فاضيين'}",
+            "Path.exists على brand.logo أو assets.logo من جذر المستودع")
 
     # 5 — الخطوط
     fdir = Path(design.get("fonts_dir") or "engine/assets/fonts")
@@ -283,15 +284,22 @@ def validate(project, design=None, root=None):
             "assets.photo_source مقابل content.disclaimer")
 
     # P0-1 — الرقم التشغيلي: ASCII وصيغة مقبولة، وإلا مفيش إنتاج
-    _wa = str((project.get("contact") or {}).get("whatsapp") or "").strip()
+    _wa = config.contact_number(project)
+    _cta = str(c.get("cta") or "").strip()
+    _cta_needs_number = any(w in _cta.lower() for w in config.CTA_CONTACT_WORDS)
     try:
         config.check_operational_phone(_wa)
-        rep.add("phone_operational", "الرقم التشغيلي", "pass",
-                "الرقم التشغيلي ASCII وبصيغة مقبولة" if _wa else "مفيش رقم تشغيلي",
-                "config.check_operational_phone")
+        if not _wa and _cta_needs_number:
+            rep.add("phone_operational", "الرقم التشغيلي", "fail",
+                    f"الـCTA «{_cta}» بيطلب تواصل ومفيش رقم في contact.whatsapp ولا contact.phone",
+                    "config.contact_number + config.check_operational_phone")
+        else:
+            rep.add("phone_operational", "الرقم التشغيلي", "pass",
+                    "الرقم التشغيلي ASCII وبصيغة مقبولة" if _wa else "مفيش رقم تشغيلي ومفيش CTA بيطلب تواصل",
+                    "config.contact_number + config.check_operational_phone")
     except ValueError as e:
         rep.add("phone_operational", "الرقم التشغيلي", "fail", str(e),
-                "config.check_operational_phone")
+                "config.contact_number + config.check_operational_phone")
 
     # P0-1 — نظام الأرقام: نظام واحد، وممنوع خلط النظامين في المحتوى الخام
     try:

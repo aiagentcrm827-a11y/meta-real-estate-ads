@@ -505,6 +505,50 @@ class Renderer:
 
         raise SystemExit(f"نوع بلوك مش معروف: {kind}")
 
+    # ---- اللوجو: نسبة واحدة، بسقف عرض + سقف ارتفاع + حد أدنى
+    def logo_limits(self):
+        a = self.t.get("assets", {})
+        return (max(1, int(self.W * float(a.get("logo_width", 0.16)))),
+                max(1, int(self.H * float(a.get("logo_max_height", 0.12)))),
+                max(1, int(self.W * float(a.get("logo_min", 0.024)))))
+
+    def _logo_scaled(self, lg, max_w, max_h):
+        scale = min(max_w / lg.width, max_h / lg.height)
+        lw = max(1, int(lg.width * scale))
+        lh = max(1, int(lg.height * scale))
+        return lg.resize((lw, lh), Image.LANCZOS), lh
+
+    def prepare_logo(self, free):
+        """اللوجو جوه المساحة الآمنة: مقاسه محدود بالمساحة الحرة فوق النص.
+
+        free = المساحة الفاضية فوق النص. لو مش كفاية للحد الأدنى، بيرجع
+        (None, 0) وبعدها بيتحط فوق النص بمكانه القديم — مش بنصغّر النص تحت
+        حدوده ومش بنحشر لوجو مقصوص.
+        """
+        path = self.assets.get("logo")
+        if not path or not Path(path).exists():
+            return None, 0
+        lg = Image.open(path).convert("RGBA")
+        max_w, max_h, min_px = self.logo_limits()
+        max_h = min(max_h, free - int(self.H * 0.01))
+        if max_h < min_px:
+            return None, 0
+        return self._logo_scaled(lg, max_w, max_h)
+
+    def logo_above_text(self, ty0):
+        """مكان اللوجو القديم: فوق النص مباشرة، ومن غير أي قص."""
+        path = self.assets.get("logo")
+        if not path or not Path(path).exists():
+            return None
+        lg = Image.open(path).convert("RGBA")
+        max_w, max_h, min_px = self.logo_limits()
+        gap = int(self.H * 0.01)
+        max_h = min(max_h, ty0 - gap)
+        if max_h < min_px:
+            return None
+        img, _ = self._logo_scaled(lg, max_w, max_h)
+        return img
+
     # ---- التكوين الكامل
     def render(self):
         text_box, photo_box = self.composition()
@@ -546,7 +590,13 @@ class Renderer:
         bh_total = self.block_height(bottom_blocks, width, s)
         group_gap = int(48 * (self.W / 1080.0) * s)
         total = th + bh_total + group_gap
-        y = ty0 + max(0, (ty1 - ty0 - total) // 2)
+        # P0-2: اللوجو جوه المساحة الآمنة لو فيه مساحة فاضية فوق النص.
+        # لو مفيش، بيرجع فوق النص (مكانه القديم) بدل ما نصغّر النص أو نقصّه.
+        free = max(0, ty1 - ty0 - total)
+        logo_img, logo_h = self.prepare_logo(free)
+        logo_gap = int(self.H * 0.01) if logo_h else 0
+        text_top = ty0 + (logo_h + logo_gap if logo_h else 0)
+        y = text_top + max(0, (ty1 - text_top - total) // 2)
         for b in top_blocks:
             h, w, _ = self.one_block(d, tx1, y, width, b, s)
             y += h
@@ -558,20 +608,12 @@ class Renderer:
         if photo_box and self.t.get("content", {}).get("disclaimer"):
             self.draw_disclaimer(canvas, photo_box, d)
 
-        # اللوجو (لو موجود) في المساحة الآمنة العلوية اليسرى.
-        # العرض سقفه logo_width، والارتفاع سقفه المساحة فوق النص — والتصغير
-        # بنسبة واحدة من الاتجاهين، فمفيش قص ومفيش تشويه، والمكان زي ما هو.
-        logo = self.assets.get("logo")
-        if logo and Path(logo).exists():
-            lg = Image.open(logo).convert("RGBA")
-            gap = int(self.H * 0.01)
-            max_w = max(1, int(self.W * float(self.t.get("assets", {}).get("logo_width", 0.16))))
-            max_h = max(1, ty0 - gap)
-            scale = min(max_w / lg.width, max_h / lg.height)
-            lw = max(1, int(lg.width * scale))
-            lh = max(1, int(lg.height * scale))
-            lg = lg.resize((lw, lh), Image.LANCZOS)
-            canvas.paste(lg, (tx0, ty0 - lh - gap), lg)
+        if logo_img is not None:
+            canvas.paste(logo_img, (tx0, ty0), logo_img)
+        else:
+            above = self.logo_above_text(ty0)
+            if above is not None:
+                canvas.paste(above, (tx0, ty0 - above.height - int(self.H * 0.01)), above)
 
         self.check_sizes(s)
         return canvas

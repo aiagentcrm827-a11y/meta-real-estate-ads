@@ -820,6 +820,8 @@ class TestOperationalPhoneEnforcement(unittest.TestCase):
         for value in self.GOOD:
             p = project_with("latin")
             p["contact"]["whatsapp"] = value
+            # الرقم الفاضي مسموح بس لما الـCTA ما بيطلبش تواصل (P0-2)
+            p["content"]["cta"] = "اعرف أكتر" if value == "" else p["content"]["cta"]
             rep = validator.validate(p, config.load_design(), root=ROOT)
             chk = [c for c in rep.checks if c["id"] == "phone_operational"][0]
             self.assertEqual(chk["status"], "pass", f"{value!r}: {chk['detail']}")
@@ -1161,6 +1163,8 @@ class TestOperationalSourceIdentity(unittest.TestCase):
         for raw in self.VALUES:
             p = project_with("arabic_indic")
             p["contact"]["whatsapp"] = raw
+            # الرقم الفاضي مسموح بس لما الـCTA ما بيطلبش تواصل (P0-2)
+            p["content"]["cta"] = "اعرف أكتر" if raw == "" else p["content"]["cta"]
             rep = validator.validate(p, config.load_design(), root=ROOT)
             chk = [c for c in rep.checks if c["id"] == "phone_operational"][0]
             try:

@@ -147,6 +147,25 @@ def check_operational_phone(value):
     return v
 
 
+# كلمات في الـCTA معناها إن الإعلان بيطلب تواصل — لو مفيش رقم ده خطأ.
+CTA_CONTACT_WORDS = ("واتساب", "واتس", "اتصل", "كلمنا", "تواصل", "رقم",
+                     "whatsapp", "call", "contact")
+
+
+def contact_number(project):
+    """الرقم التشغيلي الموحّد: whatsapp الأول ثم phone.
+
+    قبل كده كان whatsapp بس اللي بيتقرأ، فمشروع كاتب الرقم في phone كان
+    بيطلع بـCTA من غير رقم. الاتنين بقوا نفس المصدر، بنفس الأولوية.
+    """
+    contact = project.get("contact") or {}
+    for key in ("whatsapp", "phone"):
+        v = contact.get(key)
+        if isinstance(v, str) and v.strip():
+            return v.strip()
+    return ""
+
+
 def compose(project, design, root=None):
     """دمج بيانات المشروع + الهوية البصرية في القالب اللي render.py بيفهمه."""
     root = Path(root or ROOT)
@@ -170,7 +189,7 @@ def compose(project, design, root=None):
         "delivery": c.get("delivery", ""),
         "price": c.get("price", ""),
         "cta": c.get("cta", ""),
-        "phone": contact.get("whatsapp", ""),
+        "phone": contact_number(project),
         "brand": brand.get("name", ""),
         "photo_placeholder": c.get("photo_placeholder") or "مكان صورة المشروع",
         "disclaimer": c.get("disclaimer", ""),
