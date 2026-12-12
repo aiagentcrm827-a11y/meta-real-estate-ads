@@ -130,7 +130,7 @@
         "color": "secondary",
         "unit_color": "secondary",
         "unit_field": "hero_unit",
-        "unit_scale": 0.3,
+        "unit_scale": 0.42,
         "unit_gap": 0.1,
         "unit_text_formats": {
           "1x1": "م²",
