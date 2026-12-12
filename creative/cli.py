@@ -36,7 +36,8 @@ def main(argv=None):
 
     m = sub.add_parser("mux", help="إعادة تركيب صوت VO على MP4 موجود")
     m.add_argument("--run", default="out/creative")
-    m.add_argument("--vo", required=True, help="ملف WAV فيه الصوت")
+    m.add_argument("--vo", default=None,
+                   help="ملف WAV فيه الصوت (من غيره: المسار الإرشادي)")
 
     d = sub.add_parser("demo", help="عينة كاملة من بيانات تجريبية")
     d.add_argument("--out", default="out/demo")
