@@ -113,8 +113,8 @@ def build_script(angle: dict, facts: Facts, with_stats: bool = True) -> dict:
                       vo="الأرقام كلها قدامك.")
             sc["sfx"] = ["click"]
         elif kind == "place":
-            sc.update(comp="inset-frame", kicker="الموقع", headline=location,
-                      detail=project, shot="hero", motion="still",
+            sc.update(comp="inset-frame", kicker="الموقع", headline=location or project,
+                      detail=facts.get("features") or project, shot="hero", motion="still",
                       vo=A.vo_line("place", facts))
         else:  # cta
             hw = facts.get("headline_word") or ""

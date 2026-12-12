@@ -296,6 +296,16 @@ class Facts:
                   confirmed=True, source="contact.whatsapp")
         self._add("cta_label", "نص الدعوة", ct.get("cta"), str(ct.get("cta") or "").strip())
 
+        # مميزات المشروع (نص حر من بيانات المشروع) — بتستخدم كسطر تفاصيل بديل
+        sup = ct.get("supporting")
+        if not is_missing(sup):
+            self._add("features", "مميزات المشروع", sup, str(sup).strip(),
+                      numeric=bool(numbers_in(str(sup))),
+                      confirmed=confirmed_numbers, source=src)
+        else:
+            self._add("features", "مميزات المشروع", sup, "", numeric=True, confirmed=False,
+                      source=src)
+
         aud = self.project.get("audience") or {}
         self._add("audience_primary", "الجمهور", aud.get("primary"),
                   str(aud.get("primary") or "").strip())
