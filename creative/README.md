@@ -21,6 +21,11 @@ python3 -m creative angles --project projects/<name>/project.json
 خيارات `run`: `--formats 9x16,4x5,1x1` · `--angle 0` · `--no-static` · `--no-video`
 · `--vo path/to/vo.wav` · `--fps 30` · `--crf 19`
 
+```bash
+# أول ما يوصل تسجيل VO: ركّبه على نفس الفيديوهات من غير إعادة رندر
+python3 -m creative mux --run out/real --vo vo.wav
+```
+
 ## المراحل
 
 ```
