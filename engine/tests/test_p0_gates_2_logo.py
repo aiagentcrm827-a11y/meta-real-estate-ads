@@ -27,7 +27,7 @@ DESIGNS = ([ROOT / "engine" / "templates" / "design-template.json"]
            + sorted((ROOT / "templates").glob("*/*/design.json")))
 LOGO_MIN = 64          # أقل ضلع مقبول للّوجو بالبكسل
 INSIDE_SAFE = 52       # كل التركيبات: اللوجو جوه المساحة الآمنة (مُقاس)
-SMALLEST_LOGO = 64     # أصغر ضلع لوجو في الـ52 (مُقاس)
+SMALLEST_LOGO = 129    # أصغر ضلع لوجو في الـ52 (مُقاس، والحد الأدنى 64)
 
 # أحجام النص الأصلية اللي لازم تفضل زي ما هي (قرار المستخدم: النص ما بيصغرش)
 ORIGINAL_SCALES = {
@@ -174,15 +174,15 @@ class TestLogoSafeArea(unittest.TestCase):
         self.assertEqual(len(sizes), 52)
 
     def test_nine_by_sixteen_logo_stays_inside_the_safe_area(self):
-        """9x16: عمود النص ملآن، فاللوجو نزل تحت النص وفوق الصورة — جوه المساحة
-        الآمنة على المحورين، ومش أقل من 64px."""
+        """9x16: اللوجو في نفس الركن الثابت (أعلى يسار المساحة الآمنة)، جوه
+        المساحة على المحورين، ومش أقل من 64px."""
         project = config.load(FIXTURE)
         tpl = config.compose(project, config.load_design(), ROOT)
         fmt = [f for f in tpl["formats"] if f["id"] == "9x16"][0]
         p = render_probe(tpl, fmt, tpl["assets"])
         x, y, w, h = p["box"]
         L, T, Rt, B = p["safe"]
-        self.assertEqual((x, y, w, h), (64, 1101, 108, 108))
+        self.assertEqual((x, y, w, h), (64, 268, 172, 172))
         self.assertGreaterEqual(x, L)
         self.assertGreaterEqual(y, T)
         self.assertLessEqual(x + w, Rt)
@@ -222,7 +222,9 @@ class TestLogoSafeArea(unittest.TestCase):
                 def rec(self, draw, x, y, width, b, s, measure_only=False):
                     out = orig(self, draw, x, y, width, b, s, measure_only=measure_only)
                     if not measure_only:
-                        blocks.append((x - width, y, width, out[0], b.get("type"), b.get("field")))
+                        # العرض المرسوم فعلاً (البلوك محاذي لليمين)، مش عرض العمود
+                        blocks.append((x - out[1], y, out[1], out[0],
+                                       b.get("type"), b.get("field")))
                     return out
 
                 with mock.patch.object(R.Renderer, "one_block", rec):
@@ -230,8 +232,11 @@ class TestLogoSafeArea(unittest.TestCase):
                     rr.render()
                 L, T, Rt, B = rr.safe()
                 dis = getattr(rr, "_disclaimer_box", None)
+                logo = rr.logo_box()[1]
                 for (x, y, w, h, kind, field) in blocks:
                     drawn += 1
+                    if not w:
+                        continue
                     if x < L - 0.5 or y < T - 0.5 or x + w > Rt + 0.5 or y + h > B + 0.5:
                         outside.append((d.parent.name, fmt["id"], kind, field,
                                         (x, y, w, h), (L, T, Rt, B)))
@@ -239,8 +244,12 @@ class TestLogoSafeArea(unittest.TestCase):
                     if dis and x < dis[2] and x + w > dis[0] and y < dis[3] and y + h > dis[1]:
                         outside.append((d.parent.name, fmt["id"], kind, field,
                                         (x, y, w, h), ("disclaimer",) + tuple(dis)))
+                    if (w and logo and x < logo[0] + logo[2] and x + w > logo[0]
+                            and y < logo[1] + logo[3] and y + h > logo[1]):
+                        outside.append((d.parent.name, fmt["id"], kind, field,
+                                        (x, y, w, h), ("logo",) + tuple(logo)))
         self.assertEqual(combos, 52, f"عدد التركيبات اتغيّر: {combos}")
-        self.assertEqual(drawn, 456, f"عدد البلوكات المرسومة اتغيّر: {drawn}")
+        self.assertEqual(drawn, 455, f"عدد البلوكات المرسومة اتغيّر: {drawn}")
         self.assertEqual(outside, [], f"عناصر خرجت عن المساحة الآمنة أو تداخلت: {outside}")
 
     def test_cta_leaves_the_text_column_only_when_it_does_not_fit(self):
@@ -261,7 +270,21 @@ class TestLogoSafeArea(unittest.TestCase):
                 for fmt in tpl["formats"]:
                     rr = R.Renderer(tpl, fmt, book, tpl["assets"])
                     rr.render()
-        self.assertEqual(len(moved), 7, f"عدد التركيبات اللي الـCTA اتنقل فيها: {moved}")
+        self.assertEqual(len(moved), 9, f"عدد التركيبات اللي الـCTA اتنقل فيها: {moved}")
+
+    def test_logo_sits_in_the_same_corner_in_every_template_and_format(self):
+        """قرار المستخدم: مكان واحد ثابت للوجو في كل القوالب والفورمات، وما
+        بيتحركش أبدًا. القياس: الركن = ركن المساحة الآمنة (أعلى يسار) في الـ52."""
+        corners = {}
+        for name, tpl, fmt, p in self._all():
+            x, y, w, h = p["box"]
+            L, T, Rt, B = p["safe"]
+            with self.subTest(design=name, fmt=fmt["id"]):
+                self.assertEqual((x, y), (L, T), f"{name} {fmt['id']}: اللوجو مش في الركن الثابت")
+                self.assertGreaterEqual(min(w, h), LOGO_MIN)
+            corners.setdefault(fmt["id"], set()).add((x, y))
+        for fid, spots in corners.items():
+            self.assertEqual(len(spots), 1, f"{fid}: أكتر من مكان للوجو {spots}")
 
     def test_no_new_warnings_in_any_combination(self):
         for name, tpl, fmt, p in self._all():
